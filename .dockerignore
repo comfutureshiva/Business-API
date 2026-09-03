@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.git
+*.md
+*.docx
+*.html
+dk
+dk2
+v2
+v3

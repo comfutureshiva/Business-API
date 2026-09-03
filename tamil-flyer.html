@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BusinessOS AI — தமிழ்</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#2D3E7E; --brand2:#3A4FA0; --teal:#0E7C6B; --teal2:#0a5f52;
+    --amber:#B7791F; --red:#C0392B; --ink:#1A1A2E; --mute:#5A5A6E;
+    --card:#FFFFFF; --line:#E7E9F0; --cream:#F4F6FB;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Noto Sans Tamil','Latha','Nirmala UI',sans-serif;background:#161b34;color:var(--ink);
+    display:flex;justify-content:center;padding:26px 14px;}
+  .sheet{width:100%;max-width:500px;background:var(--cream);border-radius:26px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(0,0,0,.45);}
+  @keyframes up{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+  @keyframes pop{0%{transform:scale(.9);opacity:0;}100%{transform:scale(1);opacity:1;}}
+  @keyframes glow{0%,100%{box-shadow:0 8px 22px rgba(14,124,107,.35);}50%{box-shadow:0 8px 34px rgba(14,124,107,.6);}}
+  .an{animation:up .6s ease both;}
+  .an2{animation:up .6s ease .12s both;}
+  .an3{animation:up .6s ease .24s both;}
+
+  /* HERO */
+  .hero{background:linear-gradient(150deg,var(--brand),#232b57 70%);color:#fff;padding:34px 26px 30px;position:relative;overflow:hidden;}
+  .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;background:rgba(255,255,255,.06);border-radius:50%;}
+  .hero::before{content:"";position:absolute;left:-50px;bottom:-70px;width:170px;height:170px;background:rgba(127,227,206,.10);border-radius:50%;}
+  .brand{font-size:15px;font-weight:700;letter-spacing:.5px;color:#7FE3CE;}
+  .htitle{font-size:34px;font-weight:800;line-height:1.25;margin:14px 0 10px;}
+  .htitle .hl{color:#7FE3CE;}
+  .hsub{font-size:16px;line-height:1.6;color:#D6DBF2;font-weight:600;}
+  .tagline{margin-top:16px;font-size:13.5px;color:#aab2da;font-style:italic;}
+
+  /* PHONE MOCK */
+  .mock{margin:-18px 26px 0;background:#E5DDD5;border-radius:18px;padding:16px 14px;position:relative;z-index:3;
+    box-shadow:0 12px 26px rgba(0,0,0,.22);background-image:radial-gradient(rgba(0,0,0,.03) 1px,transparent 1px);background-size:15px 15px;}
+  .mock .top{font-size:12px;font-weight:700;color:var(--brand);margin:0 0 8px 4px;}
+  .bubble{background:#DCF8C6;border-radius:13px 13px 4px 13px;padding:12px 14px;font-size:14.5px;color:#123;line-height:1.6;box-shadow:0 1px 2px rgba(0,0,0,.12);}
+  .bubble .pay{display:block;margin-top:10px;background:#fff;border-radius:9px;padding:9px;text-align:center;font-weight:800;color:var(--teal);box-shadow:0 1px 2px rgba(0,0,0,.1);}
+  .bubble .tick{text-align:right;font-size:10.5px;color:#3a9d5d;margin-top:5px;}
+
+  /* SECTION */
+  .body{padding:26px 22px 8px;}
+  .kicker{font-size:13px;font-weight:800;color:var(--teal);letter-spacing:.4px;margin-bottom:6px;}
+  .lead{font-size:17px;font-weight:700;line-height:1.6;color:var(--ink);margin-bottom:20px;}
+
+  .benefits{display:flex;flex-direction:column;gap:12px;}
+  .benefit{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 16px;display:flex;gap:14px;align-items:flex-start;}
+  .benefit .ic{width:46px;height:46px;flex:0 0 auto;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:24px;}
+  .benefit h4{font-size:16.5px;font-weight:800;color:var(--ink);margin-bottom:3px;}
+  .benefit p{font-size:14px;color:var(--mute);line-height:1.55;font-weight:600;}
+  .ic-teal{background:#E6F4F1;} .ic-indigo{background:#EEF1F8;} .ic-amber{background:#FBF1DD;} .ic-red{background:#FBE9E7;} .ic-purple{background:#F3EEFB;}
+
+  /* BEFORE AFTER */
+  .ba{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0 8px;}
+  .ba .col{border-radius:16px;padding:16px;}
+  .before{background:#FBE9E7;border:1px solid #f3cfc9;}
+  .after{background:#E6F4F1;border:1px solid #bfe4d9;}
+  .ba .tag{font-size:13px;font-weight:800;margin-bottom:8px;}
+  .before .tag{color:var(--red);} .after .tag{color:var(--teal);}
+  .ba p{font-size:13px;line-height:1.6;color:var(--ink);font-weight:600;}
+
+  /* PRICE + CTA */
+  .price{margin:22px 0 6px;background:linear-gradient(140deg,var(--teal),var(--teal2));color:#fff;border-radius:18px;padding:22px;text-align:center;animation:glow 2.6s ease-in-out infinite;}
+  .price .big{font-size:38px;font-weight:800;}
+  .price .small{font-size:15px;font-weight:700;opacity:.95;margin-top:2px;}
+  .price .free{margin-top:12px;display:inline-block;background:#fff;color:var(--teal);font-weight:800;font-size:15px;padding:11px 26px;border-radius:12px;}
+
+  .close{background:var(--brand);color:#fff;padding:24px 22px 26px;text-align:center;margin-top:20px;}
+  .close .q{font-size:19px;font-weight:800;line-height:1.5;}
+  .close .q .hl{color:#7FE3CE;}
+  .close .app{margin-top:12px;font-size:13px;color:#c3cbef;}
+  .close .app b{color:#fff;}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <div class="hero">
+    <div class="brand an">BusinessOS AI</div>
+    <div class="htitle an2">உங்கள் <span class="hl">பாக்கி பணத்தை</span><br/>AI வசூலித்துத் தரும்</div>
+    <div class="hsub an3">வாடிக்கையாளர்கள் தர வேண்டிய பணத்தை, WhatsApp-ல் பணிவாக நினைவூட்டி, விரைவில் வசூலிக்கும் உங்கள் AI உதவியாளர்.</div>
+    <div class="tagline an3">"உங்கள் வியாபாரத்தை நடத்துங்கள். வேலையை AI செய்யட்டும்."</div>
+  </div>
+
+  <div class="mock an3">
+    <div class="top">உங்கள் AI உதவியாளர் → வாடிக்கையாளருக்கு</div>
+    <div class="bubble">
+      வணக்கம் 🙏 உங்கள் ₹18,400 பாக்கி (பில் #198) 5 நாட்களாக நிலுவையில் உள்ளது. இன்று செட்டில் செய்ய முடியுமா? 🙂
+      <span class="pay">💳 UPI-ல் ₹18,400 செலுத்துங்கள்</span>
+      <span class="tick">அனுப்ப தயார் · 8:04 ✓</span>
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="kicker an">இது என்ன?</div>
+    <div class="lead an2">கடன் கொடுத்த பணத்தை வசூலிக்க, தினமும் "சார், பணம்?" என்று மெசேஜ் அனுப்பும் அந்த தர்மசங்கடமான வேலையை — இந்த App உங்களுக்காக செய்யும்.</div>
+
+    <div class="benefits">
+      <div class="benefit an"><div class="ic ic-teal">💰</div><div><h4>விரைவில் பணம் கிடைக்கும்</h4><p>வாடிக்கையாளர்களிடம் சிக்கியிருக்கும் பணம் சீக்கிரம் திரும்பி வரும்.</p></div></div>
+      <div class="benefit an2"><div class="ic ic-indigo">🙏</div><div><h4>நீங்கள் நினைவூட்ட வேண்டாம்</h4><p>பணிவான மெசேஜ்களை App-ஏ அனுப்பும் — உறவு கெடாது.</p></div></div>
+      <div class="benefit an2"><div class="ic ic-amber">📒</div><div><h4>யாரையும் மறக்க மாட்டீர்கள்</h4><p>எந்த வாடிக்கையாளர், எந்த பில், யார் பணம் தருவதாக சொன்னார்கள் — எல்லாம் நினைவில் வைக்கும்.</p></div></div>
+      <div class="benefit an2"><div class="ic ic-purple">🌅</div><div><h4>காலையில் வழிகாட்டும்</h4><p>"இந்த 4 பேரிடம் முதலில் கேளுங்கள்" என்று ஒவ்வொரு காலையும் சொல்லும்.</p></div></div>
+      <div class="benefit an3"><div class="ic ic-teal">📱</div><div><h4>WhatsApp-ல் வேலை செய்யும்</h4><p>நீங்கள் ஏற்கனவே பயன்படுத்தும் WhatsApp-ல் — புதிதாக ஒன்றும் கற்க வேண்டாம்.</p></div></div>
+      <div class="benefit an3"><div class="ic ic-red">💸</div><div><h4>விலை மிகக் குறைவு</h4><p>ஒரு நாள் டீ விலையை விட குறைவு.</p></div></div>
+    </div>
+
+    <div class="ba">
+      <div class="col before an2"><div class="tag">❌ முன்பு</div><p>கடன் கொடுத்துவிட்டு, தினமும் மெசேஜ் அனுப்பி, கணக்கு மறந்து, வாரக்கணக்கில் காத்திருப்பீர்கள்.</p></div>
+      <div class="col after an2"><div class="tag">✅ இப்போது</div><p>App அமைதியாக அனைவரையும் நினைவூட்டும், சரியாக கணக்கு வைக்கும், பணம் விரைவில் வரும்.</p></div>
+    </div>
+
+    <div class="price an2">
+      <div class="big">₹499 <span style="font-size:18px;font-weight:700;">/ மாதம்</span></div>
+      <div class="small">ஒரு நாள் டீ விலை மட்டுமே</div>
+      <span class="free">இலவசமாக தொடங்குங்கள் →</span>
+    </div>
+  </div>
+
+  <div class="close">
+    <div class="q">"அவர்கள் கணக்கு எழுதுவார்கள்.<br/><span class="hl">நாங்கள் பணத்தை வசூலித்துத் தருகிறோம்.</span>"</div>
+    <div class="app">BusinessOS AI · <b>comfutureshiva@gmail.com</b></div>
+  </div>
+
+</div>
+</body>
+</html>

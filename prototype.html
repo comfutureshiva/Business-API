@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BusinessOS AI — Owner App Prototype</title>
+<style>
+  :root{
+    --brand:#2D3E7E; --brand2:#3A4FA0; --teal:#0E7C6B; --teal-bg:#E6F4F1;
+    --amber:#B7791F; --red:#C0392B; --red-bg:#FBE9E7; --ink:#1A1A2E; --mute:#6B7280;
+    --line:#E7E9F0; --bg:#F4F5F9; --card:#FFFFFF; --indigo-bg:#EEF1F8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(135deg,#20264a,#141a33); min-height:100vh; display:flex; flex-wrap:wrap;
+    align-items:flex-start; justify-content:center; gap:30px; padding:34px 16px;}
+  .stage{display:flex; flex-direction:column; align-items:center; gap:12px;}
+  .caption{color:#cfd4ee; font-size:12px; letter-spacing:.3px; font-weight:600; opacity:.85;}
+  /* phone */
+  .phone{width:392px; height:812px; background:var(--bg); border-radius:44px; position:relative;
+    box-shadow:0 30px 70px rgba(0,0,0,.45), inset 0 0 0 11px #0d1122, inset 0 0 0 13px #2b3050;
+    overflow:hidden;}
+  .notch{position:absolute; top:0; left:50%; transform:translateX(-50%); width:150px; height:30px;
+    background:#0d1122; border-radius:0 0 20px 20px; z-index:60;}
+  .statusbar{position:absolute; top:0; left:0; right:0; height:46px; display:flex; align-items:center;
+    justify-content:space-between; padding:14px 26px 0; font-size:13px; font-weight:700; color:var(--ink); z-index:55;}
+  .screenwrap{position:absolute; inset:0; overflow:hidden;}
+  .screen{position:absolute; inset:0; padding:52px 0 90px; overflow-y:auto; display:none;
+    animation:fade .28s ease;}
+  .screen.active{display:block;}
+  .screen::-webkit-scrollbar{display:none;}
+  @keyframes fade{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+  .pad{padding:0 18px;}
+
+  /* header */
+  .hdr{padding:6px 18px 14px;}
+  .hi{font-size:13px; color:var(--mute); font-weight:600;}
+  .hname{font-size:23px; font-weight:800; color:var(--ink); margin-top:1px;}
+  .hsub{font-size:12px; color:var(--mute); margin-top:2px;}
+
+  /* hero */
+  .hero{margin:2px 18px 0; background:linear-gradient(140deg,var(--brand),var(--brand2));
+    border-radius:22px; padding:20px; color:#fff; box-shadow:0 12px 26px rgba(45,62,126,.32); position:relative; overflow:hidden;}
+  .hero::after{content:""; position:absolute; right:-40px; top:-40px; width:150px; height:150px;
+    background:rgba(255,255,255,.08); border-radius:50%;}
+  .hero .lbl{font-size:12px; opacity:.85; font-weight:600;}
+  .hero .amt{font-size:36px; font-weight:800; margin-top:4px; letter-spacing:-.5px;}
+  .hero .meta{font-size:12.5px; opacity:.9; margin-top:6px;}
+  .hero .cta{margin-top:14px; background:#fff; color:var(--brand); border:none; font-weight:800;
+    padding:11px 16px; border-radius:12px; font-size:14px; width:100%;}
+
+  /* stat chips */
+  .chips{display:grid; grid-template-columns:1fr 1fr; gap:11px; padding:14px 18px 4px;}
+  .chip{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 14px;}
+  .chip .v{font-size:20px; font-weight:800; color:var(--ink);}
+  .chip .k{font-size:11.5px; color:var(--mute); margin-top:2px; font-weight:600;}
+  .chip.good .v{color:var(--teal);} .chip.warn .v{color:var(--amber);} .chip.bad .v{color:var(--red);}
+
+  .sec-h{display:flex; align-items:center; justify-content:space-between; padding:16px 18px 8px;}
+  .sec-h h3{margin:0; font-size:15px; font-weight:800; color:var(--ink);}
+  .sec-h a{font-size:12.5px; color:var(--brand); font-weight:700; text-decoration:none;}
+
+  /* list row */
+  .row{background:var(--card); margin:0 18px 10px; border:1px solid var(--line); border-radius:16px;
+    padding:13px 14px; display:flex; align-items:center; gap:12px;}
+  .av{width:42px; height:42px; border-radius:12px; flex:0 0 auto; display:flex; align-items:center;
+    justify-content:center; font-weight:800; color:#fff; font-size:15px;}
+  .row .nm{font-size:14.5px; font-weight:700; color:var(--ink);}
+  .row .dl{font-size:11.5px; color:var(--mute); margin-top:2px;}
+  .row .amt{margin-left:auto; text-align:right;}
+  .row .amt b{font-size:15px; color:var(--ink); font-weight:800;}
+  .row .amt .od{font-size:10.5px; font-weight:700; color:var(--red);}
+  .badge{display:inline-block; font-size:10px; font-weight:800; padding:2px 8px; border-radius:20px;}
+  .b-red{background:var(--red-bg); color:var(--red);} .b-amber{background:#FBF1DD; color:var(--amber);}
+  .b-teal{background:var(--teal-bg); color:var(--teal);} .b-indigo{background:var(--indigo-bg); color:var(--brand);}
+
+  .mini{margin-left:auto; background:var(--teal); color:#fff; border:none; font-weight:800;
+    padding:8px 13px; border-radius:11px; font-size:12.5px; white-space:nowrap;}
+  .mini.ghost{background:var(--indigo-bg); color:var(--brand);}
+
+  /* AI card */
+  .ai{margin:4px 18px 0; background:linear-gradient(135deg,#F3EEFB,#EAF5F2); border:1px solid #E4DBF3;
+    border-radius:18px; padding:15px;}
+  .ai .t{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:800; color:#5B3E8E;}
+  .ai .dot{width:8px;height:8px;border-radius:50%;background:#7C4DB8; box-shadow:0 0 0 4px rgba(124,77,184,.18);}
+  .ai p{margin:9px 0 0; font-size:13px; color:#41415a; line-height:1.5;}
+  .ai .rec{margin-top:10px; background:#fff; border-radius:12px; padding:10px 12px; font-size:12.5px;
+    color:var(--ink); display:flex; gap:9px; align-items:flex-start;}
+  .ai .rec b{color:var(--teal);}
+
+  /* bottom nav */
+  .nav{position:absolute; bottom:0; left:0; right:0; height:74px; background:rgba(255,255,255,.96);
+    backdrop-filter:blur(10px); border-top:1px solid var(--line); display:flex; z-index:50;
+    padding-bottom:8px;}
+  .nav button{flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center;
+    gap:3px; color:var(--mute); font-size:10.5px; font-weight:700; padding-top:11px;}
+  .nav button svg{width:23px; height:23px;}
+  .nav button.on{color:var(--brand);}
+  .fab{position:relative; top:-8px;}
+  .fab .cir{width:50px;height:50px;border-radius:16px;background:linear-gradient(140deg,var(--teal),#0a5f52);
+    display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(14,124,107,.4);}
+  .fab .cir svg{width:26px;height:26px;color:#fff;}
+
+  /* generic subpage header */
+  .sub-top{display:flex; align-items:center; gap:12px; padding:4px 16px 10px;}
+  .back{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;}
+  .back svg{width:18px;height:18px;color:var(--ink);}
+  .sub-top .ttl{font-size:18px; font-weight:800; color:var(--ink);}
+
+  /* customer header */
+  .cust-hero{margin:0 16px; background:var(--card); border:1px solid var(--line); border-radius:20px; padding:18px;}
+  .cust-hero .top{display:flex; align-items:center; gap:13px;}
+  .cust-hero .nm{font-size:18px; font-weight:800; color:var(--ink);}
+  .cust-hero .sub{font-size:12px; color:var(--mute); margin-top:2px;}
+  .owe{margin-top:15px; background:var(--red-bg); border-radius:14px; padding:13px 15px; display:flex; justify-content:space-between; align-items:center;}
+  .owe .l{font-size:12px; color:#9a3a2c; font-weight:700;} .owe .v{font-size:22px; font-weight:800; color:var(--red);}
+  .acts{display:grid; grid-template-columns:1fr 1fr 1fr; gap:9px; margin-top:13px;}
+  .acts button{border:none; border-radius:12px; padding:10px 4px; font-size:12px; font-weight:800;
+    display:flex; flex-direction:column; align-items:center; gap:5px;}
+  .acts svg{width:19px;height:19px;}
+  .a-teal{background:var(--teal); color:#fff;} .a-indigo{background:var(--indigo-bg); color:var(--brand);}
+  .a-green{background:#E7F6EC; color:#1B8A4B;}
+
+  .tl-item{margin:0 16px 9px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px;}
+  .tl-item .h{display:flex; justify-content:space-between; align-items:center;}
+  .tl-item .h b{font-size:14px; color:var(--ink);} .tl-item .h span{font-size:12px; color:var(--mute);}
+  .tl-item .d{font-size:12px; color:var(--mute); margin-top:4px;}
+
+  /* WhatsApp preview */
+  .wa{margin:0 16px; background:#E5DDD5; border-radius:18px; padding:16px 14px;
+    background-image:radial-gradient(rgba(0,0,0,.03) 1px, transparent 1px); background-size:16px 16px;}
+  .wa .bubble{background:#DCF8C6; border-radius:12px 12px 3px 12px; padding:11px 13px; margin-left:34px;
+    font-size:13.5px; color:#123; line-height:1.5; box-shadow:0 1px 1px rgba(0,0,0,.12); position:relative;}
+  .wa .bubble .tick{font-size:10px; color:#4a4; text-align:right; margin-top:4px;}
+  .wa .pill{display:inline-block; background:#fff; border-radius:9px; padding:9px 12px; margin-top:8px;
+    font-size:12.5px; font-weight:800; color:var(--teal); width:100%; text-align:center; box-shadow:0 1px 1px rgba(0,0,0,.1);}
+  .draftflag{display:flex; align-items:center; gap:7px; margin:0 16px 10px; font-size:12px; color:#5B3E8E; font-weight:700;}
+
+  .approve{margin:16px; display:flex; gap:10px;}
+  .approve button{flex:1; border-radius:14px; padding:15px; font-size:15px; font-weight:800; border:none;}
+  .btn-send{background:var(--teal); color:#fff; flex:2;}
+  .btn-edit{background:var(--indigo-bg); color:var(--brand);}
+  .esc{margin:0 16px 12px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; align-items:center; gap:10px;}
+  .esc .step{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;}
+  .esc .on{background:var(--amber);color:#fff;} .esc .off{background:var(--line);color:var(--mute);}
+
+  /* capture */
+  .cap-opt{margin:0 18px 12px; background:var(--card); border:1px solid var(--line); border-radius:18px;
+    padding:16px; display:flex; align-items:center; gap:14px;}
+  .cap-opt .ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;}
+  .cap-opt .ic svg{width:24px;height:24px;color:#fff;}
+  .cap-opt .nm{font-size:15px;font-weight:800;color:var(--ink);}
+  .cap-opt .d{font-size:12px;color:var(--mute);margin-top:2px;}
+  .cap-opt .go{margin-left:auto;color:var(--mute);}
+
+  .parsed{margin:0 16px 10px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; align-items:center; gap:11px;}
+  .parsed .chk{width:24px;height:24px;border-radius:7px;background:#E7F6EC;display:flex;align-items:center;justify-content:center;}
+  .parsed .chk svg{width:15px;height:15px;color:#1B8A4B;}
+  .parsed .nm{font-size:14px;font-weight:700;color:var(--ink);}
+  .parsed .d{font-size:11.5px;color:var(--mute);margin-top:1px;}
+  .parsed .amt{margin-left:auto;font-weight:800;color:var(--ink);font-size:14px;}
+
+  /* assistant */
+  .chat{padding:6px 16px 0;}
+  .msg{max-width:82%; padding:12px 14px; border-radius:16px; font-size:13.5px; line-height:1.5; margin-bottom:11px;}
+  .msg.u{background:var(--brand); color:#fff; margin-left:auto; border-radius:16px 16px 4px 16px;}
+  .msg.a{background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:16px 16px 16px 4px;}
+  .msg.a b{color:var(--teal);}
+  .suggest{display:flex; gap:8px; flex-wrap:wrap; padding:4px 16px 12px;}
+  .suggest button{background:var(--card); border:1px solid var(--line); color:var(--brand); font-weight:700;
+    font-size:12px; padding:9px 12px; border-radius:20px;}
+  .composer{position:absolute; bottom:82px; left:14px; right:14px; background:var(--card); border:1px solid var(--line);
+    border-radius:18px; padding:11px 14px; display:flex; align-items:center; gap:10px; box-shadow:0 6px 18px rgba(0,0,0,.08);}
+  .composer input{border:none; flex:1; font-size:13.5px; outline:none; background:none;}
+  .composer .snd{width:34px;height:34px;border-radius:11px;background:var(--teal);display:flex;align-items:center;justify-content:center;}
+  .composer .snd svg{width:17px;height:17px;color:#fff;}
+
+  /* toast */
+  .toast{position:absolute; bottom:96px; left:20px; right:20px; background:#12331f; color:#fff;
+    border-radius:14px; padding:14px 16px; font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:10px;
+    transform:translateY(140%); transition:transform .35s cubic-bezier(.2,.9,.3,1.2); z-index:80;}
+  .toast.show{transform:none;}
+  .toast svg{width:20px;height:20px; color:#7BE39B;}
+  .filterbar{display:flex; gap:8px; padding:4px 18px 10px; overflow-x:auto;}
+  .filterbar::-webkit-scrollbar{display:none;}
+  .filterbar button{white-space:nowrap; border:1px solid var(--line); background:var(--card); color:var(--mute);
+    font-weight:700; font-size:12px; padding:8px 13px; border-radius:20px;}
+  .filterbar button.on{background:var(--brand); color:#fff; border-color:var(--brand);}
+</style>
+</head>
+<body>
+
+<div class="stage">
+<div class="phone" id="phone">
+  <div class="notch"></div>
+  <div class="statusbar"><span id="clock">8:04</span><span>BusinessOS</span><span>&#9679;&#9679;&#9679; &#128267;</span></div>
+  <div class="screenwrap">
+
+    <!-- ======= HOME / MORNING BRIEF ======= -->
+    <div class="screen active" id="s-home">
+      <div class="hdr">
+        <div class="hi">Good morning &#9728;&#65039;</div>
+        <div class="hname">Ramesh Traders</div>
+        <div class="hsub">Thursday, 16 July &middot; Here's your day</div>
+      </div>
+      <div class="hero">
+        <div class="lbl">TO COLLECT TODAY</div>
+        <div class="amt">&#8377;1,42,500</div>
+        <div class="meta">across 12 customers &middot; &#8377;38,000 overdue 30+ days</div>
+        <button class="cta" onclick="go('s-collect')">Start collecting &rarr;</button>
+      </div>
+      <div class="chips">
+        <div class="chip good"><div class="v">&#8377;22,400</div><div class="k">Collected yesterday</div></div>
+        <div class="chip"><div class="v">&#8377;61,000</div><div class="k">Expected this week</div></div>
+        <div class="chip warn"><div class="v">3</div><div class="k">Promises due today</div></div>
+        <div class="chip bad"><div class="v">5</div><div class="k">Overdue 30+ days</div></div>
+      </div>
+
+      <div class="sec-h"><h3>Chase these first</h3><a onclick="go('s-collect')">See all 12</a></div>
+      <div class="row" onclick="go('s-cust')">
+        <div class="av" style="background:#C0392B">SK</div>
+        <div><div class="nm">Sri Krishna Stores</div><div class="dl">Invoice #204 &middot; due 18 days ago</div></div>
+        <div class="amt"><b>&#8377;42,000</b><div class="od">OVERDUE</div></div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#B7791F">MT</div>
+        <div><div class="nm">Metro Traders</div><div class="dl">Promised to pay today</div></div>
+        <button class="mini" onclick="event.stopPropagation(); go('s-remind')">Remind</button>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#2D3E7E">AH</div>
+        <div><div class="nm">Anand Hardware</div><div class="dl">Invoice #198 &middot; due 5 days ago</div></div>
+        <button class="mini" onclick="event.stopPropagation(); go('s-remind')">Remind</button>
+      </div>
+
+      <div class="sec-h"><h3>Your AI clerk</h3></div>
+      <div class="ai">
+        <div class="t"><span class="dot"></span> AI Accounts Clerk</div>
+        <p>I drafted 8 reminders overnight and they're ready for your approval. I also noticed Sri Krishna Stores hasn't paid in 18 days &mdash; longer than usual for them.</p>
+        <div class="rec">&#128161;&nbsp; <div><b>Recommended:</b> Call Sri Krishna Stores directly today. They've broken 2 promises &mdash; a WhatsApp nudge may not be enough this time.</div></div>
+        <button class="cta" style="margin-top:12px; background:var(--brand); color:#fff; border:none; width:100%; padding:11px; border-radius:12px; font-weight:800;" onclick="go('s-remind')">Review 8 drafted reminders</button>
+      </div>
+      <div style="height:8px"></div>
+    </div>
+
+    <!-- ======= COLLECTIONS LIST ======= -->
+    <div class="screen" id="s-collect">
+      <div class="sub-top"><div class="back" onclick="go('s-home')">&#8249;</div><div class="ttl">Collections</div></div>
+      <div class="pad"><div style="background:var(--indigo-bg); border-radius:14px; padding:14px; margin-bottom:6px;">
+        <div style="font-size:12px;color:var(--brand);font-weight:700;">TOTAL OUTSTANDING</div>
+        <div style="font-size:28px;font-weight:800;color:var(--brand);">&#8377;3,84,200</div>
+        <div style="font-size:12px;color:var(--mute);margin-top:2px;">42 open invoices &middot; 28 customers</div>
+      </div></div>
+      <div class="filterbar">
+        <button class="on">Overdue first</button><button>By amount</button><button>Promises</button><button>All</button>
+      </div>
+      <div class="row" onclick="go('s-cust')">
+        <div class="av" style="background:#C0392B">SK</div>
+        <div><div class="nm">Sri Krishna Stores <span class="badge b-red">18d overdue</span></div><div class="dl">Invoice #204</div></div>
+        <div class="amt"><b>&#8377;42,000</b></div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#C0392B">RB</div>
+        <div><div class="nm">Raj Brothers <span class="badge b-red">12d overdue</span></div><div class="dl">Invoice #201</div></div>
+        <button class="mini" onclick="event.stopPropagation(); go('s-remind')">Remind</button>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#B7791F">MT</div>
+        <div><div class="nm">Metro Traders <span class="badge b-amber">promise today</span></div><div class="dl">Invoice #205</div></div>
+        <div class="amt"><b>&#8377;28,500</b></div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#B7791F">AH</div>
+        <div><div class="nm">Anand Hardware <span class="badge b-amber">5d overdue</span></div><div class="dl">Invoice #198</div></div>
+        <button class="mini" onclick="event.stopPropagation(); go('s-remind')">Remind</button>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#2D3E7E">NE</div>
+        <div><div class="nm">New Era Electricals <span class="badge b-indigo">due in 2d</span></div><div class="dl">Invoice #207</div></div>
+        <div class="amt"><b>&#8377;16,200</b></div>
+      </div>
+      <div class="row">
+        <div class="av" style="background:#0E7C6B">GS</div>
+        <div><div class="nm">Ganesh Stores <span class="badge b-teal">paid</span></div><div class="dl">Invoice #196 &middot; settled</div></div>
+        <div class="amt"><b style="color:var(--teal)">&#8377;0</b></div>
+      </div>
+    </div>
+
+    <!-- ======= REMINDER APPROVAL ======= -->
+    <div class="screen" id="s-remind">
+      <div class="sub-top"><div class="back" onclick="go('s-home')">&#8249;</div><div class="ttl">Review reminder</div><span style="margin-left:auto;font-size:12px;color:var(--mute);font-weight:700;">1 of 8</span></div>
+      <div class="row" style="margin-bottom:12px;">
+        <div class="av" style="background:#B7791F">AH</div>
+        <div><div class="nm">Anand Hardware</div><div class="dl">Owes &#8377;18,400 &middot; Invoice #198 &middot; 5 days overdue</div></div>
+      </div>
+      <div class="draftflag"><span class="ai" style="all:unset;"></span>&#10024; Drafted by your AI clerk in Hindi &mdash; edit anything before it sends</div>
+      <div class="wa">
+        <div class="bubble">
+          Namaste Anand ji &#128075;<br><br>
+          Aapka <b>&#8377;18,400</b> ka payment (Bill #198) 5 din se pending hai. Kya aap aaj-kal mein clear kar sakte hain? &#128591;<br><br>
+          UPI se abhi pay karna ho to niche tap kijiye:
+          <div class="pill">&#128179;&nbsp; Pay &#8377;18,400 via UPI</div>
+          <div class="tick">Ready to send &middot; 8:04 &#10003;</div>
+        </div>
+      </div>
+      <div style="height:14px"></div>
+      <div class="esc">
+        <div class="step on">1</div>
+        <div style="flex:1;"><div style="font-size:12.5px;font-weight:800;color:var(--ink);">Gentle nudge (step 1 of 3)</div>
+        <div style="font-size:11.5px;color:var(--mute);">If unpaid in 3 days &rarr; firmer follow-up automatically</div></div>
+        <div class="step off">2</div><div class="step off">3</div>
+      </div>
+      <div class="approve">
+        <button class="btn-edit" onclick="go('s-collect')">Edit</button>
+        <button class="btn-send" onclick="sendReminder()">Approve &amp; Send &#8594;</button>
+      </div>
+      <div style="text-align:center;font-size:12px;color:var(--mute);margin-top:-4px;">
+        <a style="color:var(--brand);font-weight:700;text-decoration:none;" onclick="autopilot()">Turn on auto-pilot for Anand Hardware</a>
+      </div>
+    </div>
+
+    <!-- ======= CUSTOMER DETAIL ======= -->
+    <div class="screen" id="s-cust">
+      <div class="sub-top"><div class="back" onclick="go('s-collect')">&#8249;</div><div class="ttl">Customer</div></div>
+      <div class="cust-hero">
+        <div class="top">
+          <div class="av" style="width:50px;height:50px;background:#C0392B;font-size:17px;">SK</div>
+          <div><div class="nm">Sri Krishna Stores</div><div class="sub">Retailer &middot; Coimbatore &middot; customer since 2019</div>
+          <div style="margin-top:5px;"><span class="badge b-amber">Trust score 54/100</span> <span class="badge b-red">2 broken promises</span></div></div>
+        </div>
+        <div class="owe"><div class="l">TOTAL OUTSTANDING</div><div class="v">&#8377;42,000</div></div>
+        <div class="acts">
+          <button class="a-teal" onclick="go('s-remind')">&#128172;<br>Remind</button>
+          <button class="a-green" onclick="toast('Payment of &#8377;42,000 recorded')">&#8377;<br>Record pay</button>
+          <button class="a-indigo">&#128222;<br>Call</button>
+        </div>
+      </div>
+      <div class="sec-h"><h3>Ledger &amp; activity</h3></div>
+      <div class="tl-item"><div class="h"><b>Invoice #204</b><span class="badge b-red">18d overdue</span></div><div class="d">&#8377;42,000 &middot; issued 12 June &middot; due 28 June</div></div>
+      <div class="tl-item"><div class="h"><b>Promise broken</b><span>4 Jul</span></div><div class="d">Promised &#8377;20,000 by 3 Jul &mdash; not received</div></div>
+      <div class="tl-item"><div class="h"><b>Reminder sent</b><span>2 Jul</span></div><div class="d">Firm follow-up on WhatsApp &middot; delivered &amp; read</div></div>
+      <div class="tl-item"><div class="h"><b>Payment received</b><span>18 Jun</span></div><div class="d" style="color:var(--teal);">&#8377;15,000 via UPI &middot; Invoice #189 settled</div></div>
+    </div>
+
+    <!-- ======= CAPTURE / ADD ======= -->
+    <div class="screen" id="s-add">
+      <div class="sub-top"><div class="back" onclick="go('s-home')">&#8249;</div><div class="ttl">Add what's owed</div></div>
+      <div class="pad" style="margin-bottom:12px;"><div style="font-size:13px;color:var(--mute);line-height:1.5;">Get your ledger in fast. Snap your udhaar book and the AI reads it &mdash; no typing.</div></div>
+      <div class="cap-opt" onclick="go('s-scan')">
+        <div class="ic" style="background:linear-gradient(140deg,#0E7C6B,#0a5f52)">&#128247;</div>
+        <div><div class="nm">Snap the udhaar book</div><div class="d">AI reads names &amp; amounts (OCR)</div></div>
+        <div class="go">&#8250;</div>
+      </div>
+      <div class="cap-opt">
+        <div class="ic" style="background:linear-gradient(140deg,#2D3E7E,#3A4FA0)">&#128196;</div>
+        <div><div class="nm">Import from Tally / CSV</div><div class="d">Bring existing invoices in one tap</div></div>
+        <div class="go">&#8250;</div>
+      </div>
+      <div class="cap-opt">
+        <div class="ic" style="background:linear-gradient(140deg,#B7791F,#8f5f18)">&#9989;</div>
+        <div><div class="nm">Add manually</div><div class="d">One customer &amp; amount at a time</div></div>
+        <div class="go">&#8250;</div>
+      </div>
+      <div class="cap-opt">
+        <div class="ic" style="background:linear-gradient(140deg,#25D366,#128C7E)">&#128241;</div>
+        <div><div class="nm">Forward a WhatsApp chat</div><div class="d">AI pulls out who owes what</div></div>
+        <div class="go">&#8250;</div>
+      </div>
+    </div>
+
+    <!-- ======= SCAN RESULT ======= -->
+    <div class="screen" id="s-scan">
+      <div class="sub-top"><div class="back" onclick="go('s-add')">&#8249;</div><div class="ttl">Review scan</div></div>
+      <div style="margin:0 16px 12px; background:#111; border-radius:16px; height:120px; display:flex; align-items:center; justify-content:center; color:#888; font-size:13px; position:relative; overflow:hidden;">
+        <span>&#128247; udhaar-book-page-3.jpg</span>
+        <div style="position:absolute; bottom:10px; left:12px; background:rgba(14,124,107,.9); color:#fff; font-size:11px; font-weight:800; padding:4px 10px; border-radius:20px;">&#10003; 6 entries found</div>
+      </div>
+      <div class="draftflag">&#10024; AI read these &mdash; tap any to fix, then confirm</div>
+      <div class="parsed"><div class="chk">&#10003;</div><div><div class="nm">Sri Krishna Stores</div><div class="d">due 28 Jun</div></div><div class="amt">&#8377;42,000</div></div>
+      <div class="parsed"><div class="chk">&#10003;</div><div><div class="nm">Metro Traders</div><div class="d">due 14 Jul</div></div><div class="amt">&#8377;28,500</div></div>
+      <div class="parsed"><div class="chk">&#10003;</div><div><div class="nm">Anand Hardware</div><div class="d">due 11 Jul</div></div><div class="amt">&#8377;18,400</div></div>
+      <div class="parsed"><div class="chk">&#10003;</div><div><div class="nm">Raj Brothers</div><div class="d">due 4 Jul</div></div><div class="amt">&#8377;31,000</div></div>
+      <div class="approve"><button class="btn-send" style="flex:1;" onclick="toast('6 customers added &middot; ledger is live'); setTimeout(function(){go('s-home')},900);">Confirm &amp; add 6 customers</button></div>
+    </div>
+
+    <!-- ======= ASSISTANT ======= -->
+    <div class="screen" id="s-ai">
+      <div class="hdr" style="padding-bottom:6px;"><div class="hname">Ask your business</div><div class="hsub">Your AI clerk knows your ledger</div></div>
+      <div class="chat">
+        <div class="msg u">How is my business today?</div>
+        <div class="msg a">You're owed <b>&#8377;3,84,200</b> across 28 customers. <b>&#8377;38,000</b> is overdue past 30 days &mdash; that's the money to focus on. You collected <b>&#8377;22,400</b> yesterday, and 3 customers promised to pay today (&#8377;61,000 expected this week).</div>
+        <div class="msg u">Who should I worry about?</div>
+        <div class="msg a">Two customers: <b>Sri Krishna Stores</b> (&#8377;42,000, broke 2 promises) and <b>Raj Brothers</b> (&#8377;31,000, 12 days overdue, first-ever delay). I'd call Sri Krishna today and let me keep nudging Raj Brothers on WhatsApp.</div>
+      </div>
+      <div class="suggest">
+        <button>Which customers owe me most?</button>
+        <button>How much will I collect this week?</button>
+        <button>Draft a reminder for Raj Brothers</button>
+      </div>
+      <div class="composer"><input placeholder="Ask anything about your business..." readonly><div class="snd">&#8593;</div></div>
+    </div>
+
+  </div><!-- /screenwrap -->
+
+  <div class="toast" id="toast"><span>&#10003;</span><span id="toast-t">Done</span></div>
+
+  <!-- BOTTOM NAV -->
+  <div class="nav">
+    <button class="on" id="n-home" onclick="go('s-home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-7 9 7v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>Home</button>
+    <button id="n-collect" onclick="go('s-collect')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>Collect</button>
+    <button class="fab" onclick="go('s-add')"><span class="cir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></span></button>
+    <button id="n-cust" onclick="go('s-collect')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 016-6h4a6 6 0 016 6v1"/></svg>Customers</button>
+    <button id="n-ai" onclick="go('s-ai')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a7 7 0 017 7c0 3-2 4-2 6H7c0-2-2-3-2-6a7 7 0 017-7z"/><path d="M9 21h6"/></svg>Assistant</button>
+  </div>
+</div>
+<div class="caption">Tap around &mdash; morning brief, collections, reminder approval, customer, capture &amp; AI assistant are all live</div>
+</div>
+
+<script>
+  var navMap={'s-home':'n-home','s-collect':'n-collect','s-ai':'n-ai','s-add':null,'s-remind':null,'s-cust':null,'s-scan':null};
+  function go(id){
+    document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+    var el=document.getElementById(id); el.classList.add('active'); el.scrollTop=0;
+    document.querySelectorAll('.nav button').forEach(function(b){b.classList.remove('on');});
+    var n=navMap[id]; if(n){var nb=document.getElementById(n); if(nb)nb.classList.add('on');}
+  }
+  function toast(t){var el=document.getElementById('toast'); document.getElementById('toast-t').innerHTML=t;
+    el.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(function(){el.classList.remove('show');},2400);}
+  function sendReminder(){toast('Reminder sent to Anand Hardware on WhatsApp'); setTimeout(function(){go('s-home');},900);}
+  function autopilot(){toast('Auto-pilot on &mdash; reminders send without approval');}
+  // live-ish clock
+  function tick(){var d=new Date();var h=d.getHours()%12||12;var m=(''+d.getMinutes()).padStart(2,'0');
+    document.getElementById('clock').textContent=h+':'+m;} tick(); setInterval(tick,10000);
+</script>
+</body>
+</html>

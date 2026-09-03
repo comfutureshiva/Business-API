@@ -1,0 +1,642 @@
+// ============================================================================
+//  BusinessOS AI — Prisma schema (Session 2)
+//  Wedge: AI Collections Clerk. Multi-tenant: shared DB + tenantId + Postgres RLS.
+//  Conventions:
+//   - Every tenant-scoped table carries `tenantId` and is protected by a Postgres
+//     Row-Level Security policy: USING (tenant_id = current_setting('app.tenant_id')::uuid)
+//   - Soft delete via `deletedAt`; queries filter `deletedAt IS NULL` in a Prisma
+//     middleware/extension.
+//   - Money stored as Decimal(14,2) in the tenant's base currency (paise-safe).
+//   - IDs are cuid() app-side; DB column type is uuid via @db.Uuid where noted.
+//  This models the collections wedge only. It is deliberately shaped to extend
+//  into the full OS (inventory, accounting, HR) without breaking changes.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+//  ENUMS
+// ---------------------------------------------------------------------------
+enum Plan {
+  FREE
+  STARTER
+  PRO
+}
+
+enum RoleKey {
+  OWNER
+  MANAGER   // operator / munim — runs day-to-day
+  ACCOUNTANT
+  VIEWER
+}
+
+enum CustomerType {
+  RETAILER
+  DISTRIBUTOR
+  INDIVIDUAL
+  BUSINESS
+}
+
+enum ChannelKind {
+  WHATSAPP
+  SMS
+  EMAIL
+  VOICE
+}
+
+enum InvoiceStatus {
+  DRAFT
+  OPEN          // issued, unpaid
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  WRITTEN_OFF
+  CANCELLED
+}
+
+enum PaymentMethod {
+  UPI
+  BANK_TRANSFER
+  CASH
+  CHEQUE
+  CARD
+  OTHER
+}
+
+enum ReconStatus {
+  UNRECONCILED
+  AUTO_MATCHED
+  MANUAL_MATCHED
+  DISPUTED
+}
+
+enum ReminderStatus {
+  DRAFTED         // AI produced it, awaiting owner approval
+  APPROVED
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  REPLIED
+  FAILED
+  CANCELLED
+}
+
+enum ReminderTone {
+  FRIENDLY
+  FIRM
+  FINAL
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum PromiseStatus {
+  OPEN
+  KEPT
+  BROKEN
+  CANCELLED
+}
+
+enum IngestionSource {
+  OCR_LEDGER   // photo of handwritten udhaar book
+  TALLY
+  CSV
+  MANUAL
+  WHATSAPP_IMPORT
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  NEEDS_REVIEW
+  COMPLETED
+  FAILED
+}
+
+enum AiAgent {
+  ACCOUNTS_CLERK
+}
+
+// ---------------------------------------------------------------------------
+//  IDENTITY & TENANCY
+// ---------------------------------------------------------------------------
+model Tenant {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  businessType String?
+  plan         Plan     @default(FREE)
+  locale       String   @default("en-IN")
+  timezone     String   @default("Asia/Kolkata")
+  baseCurrency String   @default("INR")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  memberships Membership[]
+  roles       Role[]
+  customers   Customer[]
+  items       Item[]
+  invoices    Invoice[]
+  payments    Payment[]
+  reminders   Reminder[]
+  templates   ReminderTemplate[]
+  messages    Message[]
+  documents   Document[]
+  ingestions  IngestionJob[]
+  aiLogs      AiInteraction[]
+  auditLogs   AuditLog[]
+  quotations  Quotation[]
+  expenses    Expense[]
+  suppliers   Supplier[]
+  purchases   Purchase[]
+
+  @@index([plan])
+  @@map("tenants")
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  phone        String   @unique          // primary login for SMB owners
+  email        String?  @unique
+  name         String?
+  passwordHash String?                    // null when OTP-only
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  deletedAt    DateTime?
+
+  memberships Membership[]
+
+  @@map("users")
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  key         RoleKey
+  permissions String[]                     // e.g. ["invoice:read","reminder:send"]
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant       @relation(fields: [tenantId], references: [id])
+  memberships Membership[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+  @@map("roles")
+}
+
+model Membership {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  userId    String   @db.Uuid
+  roleId    String   @db.Uuid
+  createdAt DateTime @default(now())
+  deletedAt DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+  user   User   @relation(fields: [userId], references: [id])
+  role   Role   @relation(fields: [roleId], references: [id])
+
+  @@unique([tenantId, userId])
+  @@index([userId])
+  @@map("memberships")
+}
+
+// ---------------------------------------------------------------------------
+//  CUSTOMERS
+// ---------------------------------------------------------------------------
+model Customer {
+  id                String       @id @default(uuid()) @db.Uuid
+  tenantId          String       @db.Uuid
+  name              String
+  type              CustomerType @default(RETAILER)
+  creditLimit       Decimal?     @db.Decimal(14, 2)
+  trustScore        Int?         // 0-100, AI-derived from payment behaviour
+  outstandingCached Decimal      @default(0) @db.Decimal(14, 2) // denormalized for the brief
+  autopilot         Boolean      @default(false) // reminders auto-send w/o approval
+  notes             String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  deletedAt         DateTime?
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id])
+  channels  ContactChannel[]
+  invoices  Invoice[]
+  payments  Payment[]
+  reminders Reminder[]
+  promises   PromiseToPay[]
+  messages   Message[]
+  quotations Quotation[]
+
+  @@index([tenantId, deletedAt])
+  @@index([tenantId, outstandingCached])
+  @@map("customers")
+}
+
+enum QuotationStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  DECLINED
+  CONVERTED
+}
+
+model Quotation {
+  id         String          @id @default(uuid()) @db.Uuid
+  tenantId   String          @db.Uuid
+  customerId String          @db.Uuid
+  number     String
+  amount     Decimal         @db.Decimal(14, 2)
+  status     QuotationStatus @default(SENT)
+  validUntil DateTime?
+  invoiceId  String?         @db.Uuid // set once converted to a bill
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+  deletedAt  DateTime?
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@map("quotations")
+}
+
+enum ExpenseCategory {
+  STOCK
+  RENT
+  SALARY
+  TRANSPORT
+  UTILITIES
+  OTHER
+}
+
+model Expense {
+  id          String          @id @default(uuid()) @db.Uuid
+  tenantId    String          @db.Uuid
+  description String
+  amount      Decimal         @db.Decimal(14, 2)
+  category    ExpenseCategory @default(OTHER)
+  spentAt     DateTime        @default(now())
+  createdAt   DateTime        @default(now())
+  deletedAt   DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, spentAt])
+  @@map("expenses")
+}
+
+model Supplier {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  purchases Purchase[]
+
+  @@index([tenantId, deletedAt])
+  @@map("suppliers")
+}
+
+model Purchase {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  supplierId  String   @db.Uuid
+  description String
+  amount      Decimal  @db.Decimal(14, 2)
+  itemId      String?  @db.Uuid // product restocked, if any
+  qty         Int?
+  spentAt     DateTime @default(now())
+  createdAt   DateTime @default(now())
+  deletedAt   DateTime?
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@index([tenantId, spentAt])
+  @@map("purchases")
+}
+
+model ContactChannel {
+  id         String      @id @default(uuid()) @db.Uuid
+  tenantId   String      @db.Uuid
+  customerId String      @db.Uuid
+  kind       ChannelKind
+  value      String                          // phone in E.164 / email
+  isPrimary  Boolean     @default(false)
+  optInAt    DateTime?                        // WhatsApp opt-in timestamp
+  createdAt  DateTime    @default(now())
+  deletedAt  DateTime?
+
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@unique([customerId, kind, value])
+  @@index([tenantId, value])
+  @@map("contact_channels")
+}
+
+// ---------------------------------------------------------------------------
+//  RECEIVABLES
+// ---------------------------------------------------------------------------
+model Item {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  name       String
+  unit       String?
+  price      Decimal? @db.Decimal(14, 2)
+  stock      Int      @default(0)
+  lowStockAt Int      @default(0) // alert when stock <= this (0 = no alert)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  deletedAt  DateTime?
+
+  tenant    Tenant            @relation(fields: [tenantId], references: [id])
+  lineItems InvoiceLineItem[]
+
+  @@index([tenantId])
+  @@map("items")
+}
+
+model Invoice {
+  id         String        @id @default(uuid()) @db.Uuid
+  tenantId   String        @db.Uuid
+  customerId String        @db.Uuid
+  number     String                              // human-facing invoice no.
+  amount     Decimal       @db.Decimal(14, 2)
+  balanceDue Decimal       @db.Decimal(14, 2)
+  status     InvoiceStatus @default(OPEN)
+  issueDate  DateTime      @default(now())
+  dueDate    DateTime
+  source     IngestionSource @default(MANUAL)
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  deletedAt  DateTime?
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id])
+  customer    Customer          @relation(fields: [customerId], references: [id])
+  lineItems   InvoiceLineItem[]
+  allocations PaymentAllocation[]
+  reminders   Reminder[]
+  promises    PromiseToPay[]
+  paymentLink PaymentLink?
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status, dueDate])   // drives the overdue scan + morning brief
+  @@index([customerId])
+  @@map("invoices")
+}
+
+model InvoiceLineItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  invoiceId String   @db.Uuid
+  itemId    String?  @db.Uuid
+  descr     String
+  qty       Decimal  @default(1) @db.Decimal(14, 3)
+  rate      Decimal  @db.Decimal(14, 2)
+  amount    Decimal  @db.Decimal(14, 2)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+  item    Item?   @relation(fields: [itemId], references: [id])
+
+  @@index([invoiceId])
+  @@map("invoice_line_items")
+}
+
+model Payment {
+  id          String        @id @default(uuid()) @db.Uuid
+  tenantId    String        @db.Uuid
+  customerId  String        @db.Uuid
+  amount      Decimal       @db.Decimal(14, 2)
+  method      PaymentMethod @default(UPI)
+  providerRef String?                              // PSP txn id / UPI RRN
+  reconStatus ReconStatus   @default(UNRECONCILED)
+  receivedAt  DateTime      @default(now())
+  createdAt   DateTime      @default(now())
+  deletedAt   DateTime?
+
+  tenant      Tenant              @relation(fields: [tenantId], references: [id])
+  customer    Customer            @relation(fields: [customerId], references: [id])
+  allocations PaymentAllocation[]
+
+  @@unique([tenantId, providerRef])
+  @@index([tenantId, reconStatus])
+  @@index([customerId])
+  @@map("payments")
+}
+
+// Junction: a payment can settle many invoices; an invoice can receive many payments.
+model PaymentAllocation {
+  id           String  @id @default(uuid()) @db.Uuid
+  tenantId     String  @db.Uuid
+  paymentId    String  @db.Uuid
+  invoiceId    String  @db.Uuid
+  amountApplied Decimal @db.Decimal(14, 2)
+
+  payment Payment @relation(fields: [paymentId], references: [id])
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@unique([paymentId, invoiceId])
+  @@index([invoiceId])
+  @@map("payment_allocations")
+}
+
+model PaymentLink {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  invoiceId  String   @unique @db.Uuid
+  provider   String                              // razorpay / cashfree
+  upiUrl     String
+  shortUrl   String?
+  status     String   @default("ACTIVE")
+  expiresAt  DateTime?
+  createdAt  DateTime @default(now())
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id])
+
+  @@index([tenantId])
+  @@map("payment_links")
+}
+
+// ---------------------------------------------------------------------------
+//  COLLECTIONS ENGINE
+// ---------------------------------------------------------------------------
+model ReminderTemplate {
+  id             String       @id @default(uuid()) @db.Uuid
+  tenantId       String       @db.Uuid
+  language       String       @default("hi-IN")
+  tone           ReminderTone @default(FRIENDLY)
+  escalationLevel Int         @default(1)
+  waTemplateName String?                          // Meta-approved template id
+  body           String
+  createdAt      DateTime     @default(now())
+  deletedAt      DateTime?
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id])
+  reminders Reminder[]
+
+  @@index([tenantId, language, escalationLevel])
+  @@map("reminder_templates")
+}
+
+model Reminder {
+  id              String         @id @default(uuid()) @db.Uuid
+  tenantId        String         @db.Uuid
+  invoiceId       String         @db.Uuid
+  customerId      String         @db.Uuid
+  templateId      String?        @db.Uuid
+  channel         ChannelKind    @default(WHATSAPP)
+  escalationLevel Int            @default(1)
+  status          ReminderStatus @default(DRAFTED)
+  body            String                          // final rendered message
+  costMicros      Int?                            // WA message cost, micro-USD
+  scheduledAt     DateTime?
+  sentAt          DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+
+  tenant   Tenant            @relation(fields: [tenantId], references: [id])
+  invoice  Invoice           @relation(fields: [invoiceId], references: [id])
+  customer Customer          @relation(fields: [customerId], references: [id])
+  template ReminderTemplate? @relation(fields: [templateId], references: [id])
+  messages Message[]
+
+  @@index([tenantId, status, scheduledAt]) // drives the dispatch worker
+  @@index([invoiceId])
+  @@map("reminders")
+}
+
+model PromiseToPay {
+  id          String        @id @default(uuid()) @db.Uuid
+  tenantId    String        @db.Uuid
+  customerId  String        @db.Uuid
+  invoiceId   String?       @db.Uuid
+  amount      Decimal       @db.Decimal(14, 2)
+  promisedFor DateTime
+  status      PromiseStatus @default(OPEN)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  customer Customer @relation(fields: [customerId], references: [id])
+  invoice  Invoice? @relation(fields: [invoiceId], references: [id])
+
+  @@index([tenantId, status, promisedFor])
+  @@map("promises_to_pay")
+}
+
+model Message {
+  id             String           @id @default(uuid()) @db.Uuid
+  tenantId       String           @db.Uuid
+  customerId     String           @db.Uuid
+  reminderId     String?          @db.Uuid
+  direction      MessageDirection
+  channel        ChannelKind      @default(WHATSAPP)
+  body           String
+  waMessageId    String?          @unique          // idempotency for webhooks
+  deliveryStatus DeliveryStatus   @default(PENDING)
+  createdAt      DateTime         @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  customer Customer  @relation(fields: [customerId], references: [id])
+  reminder Reminder? @relation(fields: [reminderId], references: [id])
+
+  @@index([tenantId, customerId, createdAt])
+  @@map("messages")
+}
+
+// ---------------------------------------------------------------------------
+//  AI, INGESTION & PLATFORM
+// ---------------------------------------------------------------------------
+model AiInteraction {
+  id        String  @id @default(uuid()) @db.Uuid
+  tenantId  String  @db.Uuid
+  agent     AiAgent @default(ACCOUNTS_CLERK)
+  action    String                              // "draft_reminder","summarize_brief",...
+  rationale String?                             // human-readable "why" (explainability)
+  entity    String?                             // linked entity type
+  entityId  String? @db.Uuid
+  model     String?                             // llm model + version
+  tokensIn  Int?
+  tokensOut Int?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, entity, entityId])
+  @@map("ai_interactions")
+}
+
+model Document {
+  id        String   @id @default(uuid()) @db.Uuid
+  tenantId  String   @db.Uuid
+  kind      String                              // "udhaar_photo","invoice_pdf",...
+  s3Key     String
+  mime      String?
+  createdAt DateTime @default(now())
+  deletedAt DateTime?
+
+  tenant     Tenant         @relation(fields: [tenantId], references: [id])
+  ingestions IngestionJob[]
+
+  @@index([tenantId])
+  @@map("documents")
+}
+
+model IngestionJob {
+  id         String          @id @default(uuid()) @db.Uuid
+  tenantId   String          @db.Uuid
+  source     IngestionSource
+  documentId String?         @db.Uuid
+  status     JobStatus       @default(PENDING)
+  result     Json?                              // parsed rows awaiting owner confirm
+  error      String?
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id])
+  document Document? @relation(fields: [documentId], references: [id])
+
+  @@index([tenantId, status])
+  @@map("ingestion_jobs")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  actorUserId String?  @db.Uuid
+  entity      String
+  entityId    String   @db.Uuid
+  action      String                              // CREATE / UPDATE / DELETE / SEND
+  before      Json?
+  after       Json?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId, entity, entityId])
+  @@index([tenantId, createdAt])
+  @@map("audit_logs")
+}
