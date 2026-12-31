@@ -34,6 +34,13 @@ export class InvoicesController {
     return inv;
   }
 
+  /** UPI collection link + QR for a bill, so the customer can pay you directly. */
+  @Get(':id/payment-link')
+  @Roles('OWNER', 'MANAGER', 'ACCOUNTANT', 'VIEWER')
+  paymentLink(@Param('id') id: string) {
+    return this.invoices.paymentLink(id);
+  }
+
   /** Record a payment against a bill (defaults to the full balance). */
   @Post(':id/pay')
   @Roles('OWNER', 'MANAGER', 'ACCOUNTANT')

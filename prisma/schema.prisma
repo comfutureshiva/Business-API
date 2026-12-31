@@ -146,6 +146,8 @@ model Tenant {
   locale       String   @default("en-IN")
   timezone     String   @default("Asia/Kolkata")
   baseCurrency String   @default("INR")
+  upiVpa       String?                             // business UPI ID, e.g. ramesh@okhdfcbank
+  upiName      String?                             // payee name shown in UPI apps
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   deletedAt    DateTime?

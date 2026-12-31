@@ -28,7 +28,7 @@ export class SeedService implements OnApplicationBootstrap {
       const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
 
       const tenant = await this.prisma.tenant.create({
-        data: { name: 'Ramesh Traders', businessType: 'Distribution', plan: 'STARTER' },
+        data: { name: 'Ramesh Traders', businessType: 'Distribution', plan: 'STARTER', upiVpa: 'rameshtraders@okhdfcbank', upiName: 'Ramesh Traders' },
       });
       const ownerRole = await this.prisma.role.create({
         data: { tenantId: tenant.id, key: 'OWNER', permissions: ['*'] },

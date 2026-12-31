@@ -1,10 +1,58 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import * as QRCode from 'qrcode';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { requireTenant } from '../../common/tenant/tenant-context';
 
 @Injectable()
 export class InvoicesService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Build a UPI collection link for a bill. Returns a `upi://pay?...` deep link
+   * (opens any UPI app pre-filled with the business VPA + exact balance) and a
+   * scannable QR as a data URL. If the business hasn't set a UPI ID yet,
+   * `configured:false` so the UI can prompt them to add one in Settings.
+   */
+  paymentLink(invoiceId: string) {
+    const tenantId = requireTenant().tenantId;
+    return this.prisma.withTenant(async (tx) => {
+      const inv = await tx.invoice.findFirst({
+        where: { id: invoiceId, deletedAt: null },
+        include: { customer: true },
+      });
+      if (!inv) throw new NotFoundException('Invoice not found');
+
+      const tenant = await tx.tenant.findUnique({ where: { id: tenantId } });
+      const vpa = (tenant?.upiVpa || '').trim();
+      const payeeName = (tenant?.upiName || tenant?.name || 'Business').trim();
+      const amount = Number(inv.balanceDue);
+
+      if (!vpa) {
+        return { configured: false, number: inv.number, amount, customer: inv.customer?.name };
+      }
+
+      const note = 'Invoice ' + inv.number;
+      const upiUrl =
+        'upi://pay?pa=' + encodeURIComponent(vpa) +
+        '&pn=' + encodeURIComponent(payeeName) +
+        '&am=' + amount.toFixed(2) +
+        '&cu=INR' +
+        '&tn=' + encodeURIComponent(note);
+
+      const qrDataUrl = await QRCode.toDataURL(upiUrl, { margin: 1, width: 320 });
+
+      return {
+        configured: true,
+        upiUrl,
+        qrDataUrl,
+        vpa,
+        payeeName,
+        amount,
+        number: inv.number,
+        customer: inv.customer?.name,
+      };
+    });
+  }
 
   /** Collections list: overdue first, sorted by due date (uses the composite index). */
   listOpen() {
