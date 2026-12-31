@@ -30,6 +30,12 @@ enum Plan {
   PRO
 }
 
+enum TenantStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
 enum RoleKey {
   OWNER
   MANAGER   // operator / munim — runs day-to-day
@@ -146,6 +152,7 @@ model Tenant {
   locale       String   @default("en-IN")
   timezone     String   @default("Asia/Kolkata")
   baseCurrency String   @default("INR")
+  status       TenantStatus @default(APPROVED)     // new sign-ups start PENDING; admin approves
   upiVpa       String?                             // business UPI ID, e.g. ramesh@okhdfcbank
   upiName      String?                             // payee name shown in UPI apps
   createdAt    DateTime @default(now())

@@ -432,13 +432,13 @@
     try{
       var r=await fetch(API+'/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,businessName:businessName})});
       if(!r.ok){ var e=await r.json().catch(function(){return{};}); err.textContent=e.message||('Sign-up failed ('+r.status+')'); return; }
-      var d=await r.json(); token=d.accessToken;
-      document.getElementById('login').style.display='none';
-      document.getElementById('nav').classList.add('show');
-      document.getElementById('home-name').textContent=d.tenant||businessName;
-      document.getElementById('home-date').textContent=new Date().toDateString()+' · welcome to BusinessOS';
-      await loadAll();
-      toast('Welcome! Account created 🎉');
+      var d=await r.json();
+      // New businesses wait for admin approval before they can log in.
+      err.style.color='#7FE3CE';
+      err.textContent='✅ '+(d.message||'Account created! Awaiting approval.');
+      setMode('login');
+      document.getElementById('biz-input').value='';
+      setTimeout(function(){ err.style.color=''; },6000);
     }catch(ex){ err.textContent='Could not reach the server'; }
   }
 

@@ -19,6 +19,7 @@ import { InventoryModule } from './modules/inventory/inventory.module';
 import { ExpensesModule } from './modules/expenses/expenses.module';
 import { SuppliersModule } from './modules/suppliers/suppliers.module';
 import { SettingsModule } from './modules/settings/settings.module';
+import { AdminModule } from './modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { SettingsModule } from './modules/settings/settings.module';
     ExpensesModule,
     SuppliersModule,
     SettingsModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [

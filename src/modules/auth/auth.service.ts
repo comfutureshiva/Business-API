@@ -41,7 +41,7 @@ export class AuthService {
     }
 
     const tenant = await this.prisma.tenant.create({
-      data: { name: businessName, plan: 'FREE', upiName: businessName },
+      data: { name: businessName, plan: 'FREE', upiName: businessName, status: 'PENDING' },
     });
     const ownerRole = await this.prisma.role.create({
       data: { tenantId: tenant.id, key: 'OWNER', permissions: ['*'] },
@@ -55,7 +55,12 @@ export class AuthService {
       data: { tenantId: tenant.id, userId: user.id, roleId: ownerRole.id },
     });
 
-    return this.issueTokens(phone, tenant.id);
+    // No tokens yet — a new business waits for admin approval before it can log in.
+    return {
+      status: 'PENDING',
+      message: 'Account created! Your business is awaiting approval. We’ll let you in shortly.',
+      business: tenant.name,
+    };
   }
 
   /** Exchange a (verified) phone for tokens scoped to one of the user's tenants. */
@@ -71,6 +76,15 @@ export class AuthService {
     const membership =
       user.memberships.find((m) => !tenantId || m.tenantId === tenantId) ??
       user.memberships[0];
+
+    // Approval gate: a business can log in only once an admin approves it.
+    const status = membership.tenant.status;
+    if (status === 'PENDING') {
+      throw new UnauthorizedException('Your business is awaiting approval. Please try again later.');
+    }
+    if (status === 'SUSPENDED') {
+      throw new UnauthorizedException('This account has been suspended. Contact support.');
+    }
 
     const payload = { sub: user.id, tenantId: membership.tenantId, roleKey: membership.role.key };
     return {
