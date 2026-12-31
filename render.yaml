@@ -1,0 +1,32 @@
+# Render Blueprint — auto-creates the server + Postgres + Redis and wires them
+# together. On render.com: New → Blueprint → connect this repo → Apply.
+# No manual variable linking; Render fills DATABASE_URL and REDIS_URL for you.
+
+services:
+  - type: web
+    name: businessos-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    autoDeploy: true
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true          # Render creates a random secret
+      - key: DATABASE_URL
+        fromDatabase:
+          name: businessos-db
+          property: connectionString  # wired automatically
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: businessos-redis
+          property: connectionString  # wired automatically
+
+  - type: redis
+    name: businessos-redis
+    plan: free
+    ipAllowList: []                    # internal only (the app connects privately)
+
+databases:
+  - name: businessos-db
+    plan: free
