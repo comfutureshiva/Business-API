@@ -7,6 +7,7 @@ import { AppController } from './app.controller';
 import configuration from './config/configuration';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { TenantInterceptor } from './common/tenant/tenant.interceptor';
+import { SeedService } from './common/seed/seed.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { CustomersModule } from './modules/customers/customers.module';
 import { InvoicesModule } from './modules/invoices/invoices.module';
@@ -51,6 +52,7 @@ import { SuppliersModule } from './modules/suppliers/suppliers.module';
   providers: [
     // Sets the tenant context after the auth guard runs (see TenantInterceptor).
     { provide: APP_INTERCEPTOR, useClass: TenantInterceptor },
+    SeedService,
   ],
 })
 export class AppModule {}
