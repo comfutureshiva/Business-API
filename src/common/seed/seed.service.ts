@@ -14,7 +14,8 @@ export class SeedService implements OnApplicationBootstrap {
   constructor(private readonly prisma: PrismaService) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    if (process.env.SEED_DEMO !== 'true') return;
+    // Seeds demo data if the DB is empty. Set SEED_DEMO=false to disable.
+    if (process.env.SEED_DEMO === 'false') return;
 
     try {
       const existing = await this.prisma.tenant.findFirst({ where: { name: 'Ramesh Traders' } });
