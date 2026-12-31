@@ -97,6 +97,8 @@
   .login .err{color:#ff9d9d;font-size:12.5px;margin-top:14px;min-height:16px;font-weight:600;}
   .login .hint{color:#8a92bd;font-size:11.5px;margin-top:22px;line-height:1.6;}
   .login .hint b{color:#c3cbef;}
+  .login .switch{color:#aeb6dd;font-size:13px;margin-top:16px;text-align:center;}
+  .login .switch a{color:#7FE3CE;font-weight:700;cursor:pointer;text-decoration:underline;}
 
   /* toast */
   .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(24px);width:calc(100% - 44px);max-width:386px;background:#14251a;color:#eafff0;border-radius:14px;padding:14px 16px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:80;box-shadow:0 12px 30px rgba(0,0,0,.3);}
@@ -182,10 +184,15 @@
   <div class="login" id="login">
     <div class="logo">BusinessOS</div>
     <div class="tag">Run your business. Let AI do the work.</div>
+    <div id="biz-field" style="display:none">
+      <label>Business name</label>
+      <input id="biz-input" placeholder="e.g. Ramesh Traders" />
+    </div>
     <label>Phone number</label>
     <input id="phone-input" value="+919999999999" />
-    <button onclick="login()">Log in</button>
+    <button id="auth-btn" onclick="submitAuth()">Log in</button>
     <div class="err" id="login-err"></div>
+    <div class="switch" id="auth-switch">New here? <a onclick="setMode('signup')">Create an account</a></div>
     <div class="hint">Connects to your live server on Render. First request after idle may take ~50s.</div>
   </div>
 
@@ -397,6 +404,43 @@
 
   function authHeaders(){ return { 'Authorization':'Bearer '+token, 'Content-Type':'application/json' }; }
   async function getJSON(p){ var r=await fetch(API+p,{headers:authHeaders()}); if(!r.ok) throw new Error(p+' '+r.status); return r.json(); }
+
+  var authMode='login';
+  function setMode(m){
+    authMode=m;
+    document.getElementById('biz-field').style.display = (m==='signup')?'block':'none';
+    document.getElementById('auth-btn').textContent = (m==='signup')?'Create account':'Log in';
+    document.getElementById('login-err').textContent='';
+    document.getElementById('auth-switch').innerHTML = (m==='signup')
+      ? 'Already have an account? <a onclick="setMode(\'login\')">Log in</a>'
+      : 'New here? <a onclick="setMode(\'signup\')">Create an account</a>';
+    if(m==='signup'){ var p=document.getElementById('phone-input'); if(p.value==='+919999999999') p.value='+91'; }
+  }
+
+  async function submitAuth(){
+    if(authMode==='signup') return signup();
+    return login();
+  }
+
+  async function signup(){
+    var phone=document.getElementById('phone-input').value.trim();
+    var businessName=document.getElementById('biz-input').value.trim();
+    var err=document.getElementById('login-err');
+    if(!businessName){ err.textContent='Please enter your business name'; return; }
+    if(!phone || phone.length<8){ err.textContent='Please enter a valid phone number'; return; }
+    err.textContent='Creating your account…';
+    try{
+      var r=await fetch(API+'/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,businessName:businessName})});
+      if(!r.ok){ var e=await r.json().catch(function(){return{};}); err.textContent=e.message||('Sign-up failed ('+r.status+')'); return; }
+      var d=await r.json(); token=d.accessToken;
+      document.getElementById('login').style.display='none';
+      document.getElementById('nav').classList.add('show');
+      document.getElementById('home-name').textContent=d.tenant||businessName;
+      document.getElementById('home-date').textContent=new Date().toDateString()+' · welcome to BusinessOS';
+      await loadAll();
+      toast('Welcome! Account created 🎉');
+    }catch(ex){ err.textContent='Could not reach the server'; }
+  }
 
   async function login(){
     var phone=document.getElementById('phone-input').value.trim();

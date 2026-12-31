@@ -13,4 +13,14 @@ export class AuthController {
   login(@Body() body: { phone: string; tenantId?: string }) {
     return this.auth.issueTokens(body.phone, body.tenantId);
   }
+
+  /**
+   * Self-serve sign-up for a new business.
+   * body: { phone, businessName, ownerName? }
+   * In production this comes AFTER OTP verification of the phone.
+   */
+  @Post('signup')
+  signup(@Body() body: { phone: string; businessName: string; ownerName?: string }) {
+    return this.auth.signup(body);
+  }
 }

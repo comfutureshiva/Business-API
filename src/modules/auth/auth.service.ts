@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../common/prisma/prisma.service';
@@ -16,6 +16,47 @@ export class AuthService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
   ) {}
+
+  /**
+   * Self-serve onboarding: a new shop owner registers their business.
+   * Creates the tenant, an OWNER role, the user, and the membership, then logs
+   * them straight in. Cross-tenant creation, so it uses the raw client (no
+   * withTenant) — same pattern as the seed.
+   *
+   * NOTE: no OTP yet. In production, verify the phone with a one-time code
+   * BEFORE calling this.
+   */
+  async signup(input: { phone: string; businessName: string; ownerName?: string }) {
+    const phone = (input.phone || '').trim();
+    const businessName = (input.businessName || '').trim();
+    if (!phone) throw new BadRequestException('Phone number is required');
+    if (!businessName) throw new BadRequestException('Business name is required');
+
+    const existing = await this.prisma.user.findUnique({
+      where: { phone },
+      include: { memberships: true },
+    });
+    if (existing && existing.memberships.length > 0) {
+      throw new ConflictException('An account already exists for this phone — please log in instead.');
+    }
+
+    const tenant = await this.prisma.tenant.create({
+      data: { name: businessName, plan: 'FREE', upiName: businessName },
+    });
+    const ownerRole = await this.prisma.role.create({
+      data: { tenantId: tenant.id, key: 'OWNER', permissions: ['*'] },
+    });
+    const user =
+      existing ??
+      (await this.prisma.user.create({
+        data: { phone, name: (input.ownerName || '').trim() || businessName },
+      }));
+    await this.prisma.membership.create({
+      data: { tenantId: tenant.id, userId: user.id, roleId: ownerRole.id },
+    });
+
+    return this.issueTokens(phone, tenant.id);
+  }
 
   /** Exchange a (verified) phone for tokens scoped to one of the user's tenants. */
   async issueTokens(phone: string, tenantId?: string) {
