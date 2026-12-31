@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BusinessOS · Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#2D3E7E; --teal:#0E7C6B; --teal-bg:#E7F5F0; --amber:#C77A0A; --amber-bg:#FCF1DE;
+    --red:#D64545; --red-bg:#FCEBEB; --ink:#131826; --mute:#71778A; --faint:#9AA0AE;
+    --bg:#EEF1F7; --card:#FFFFFF; --line:#E6E9F0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg);color:var(--ink);padding:24px;}
+  .wrap{max-width:1100px;margin:0 auto;}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.3px;}
+  .sub{color:var(--mute);font-size:13.5px;margin-top:3px;}
+  /* gate */
+  .gate{max-width:380px;margin:12vh auto;background:#fff;border-radius:18px;padding:30px;box-shadow:0 10px 40px rgba(20,30,60,.08);}
+  .gate .logo{font-size:22px;font-weight:800;color:var(--brand);}
+  .gate .t{color:var(--mute);font-size:13px;margin:4px 0 22px;}
+  .gate label{font-size:12px;font-weight:700;color:var(--mute);}
+  .gate input{width:100%;margin:7px 0 16px;padding:13px 14px;border:1px solid var(--line);border-radius:12px;font-size:15px;font-family:inherit;}
+  .gate button{width:100%;padding:13px;border:none;border-radius:12px;background:var(--brand);color:#fff;font-size:15px;font-weight:800;cursor:pointer;}
+  .gate .err{color:var(--red);font-size:12.5px;margin-top:12px;min-height:16px;font-weight:600;}
+  .hidden{display:none;}
+  /* stats */
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0;}
+  .c{background:#fff;border-radius:14px;padding:16px 18px;border:1px solid var(--line);}
+  .c .k{font-size:12px;color:var(--mute);font-weight:600;}
+  .c .v{font-size:26px;font-weight:800;margin-top:4px;letter-spacing:-.5px;}
+  .sec{font-size:15px;font-weight:800;margin:26px 0 10px;}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;border:1px solid var(--line);font-size:13px;}
+  th,td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);}
+  th{background:#F6F8FC;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mute);}
+  tr:last-child td{border-bottom:none;}
+  .pill{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:20px;}
+  .p-PENDING{background:var(--amber-bg);color:var(--amber);}
+  .p-APPROVED{background:var(--teal-bg);color:var(--teal);}
+  .p-SUSPENDED{background:var(--red-bg);color:var(--red);}
+  .act{border:none;font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:8px;cursor:pointer;margin-right:5px;}
+  .a-approve{background:var(--teal-bg);color:var(--teal);}
+  .a-suspend{background:var(--red-bg);color:var(--red);}
+  .num{font-variant-numeric:tabular-nums;font-weight:700;}
+  .top{display:flex;justify-content:space-between;align-items:center;}
+  .reload{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;}
+  .empty{color:var(--faint);font-size:13px;padding:14px;}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#14251a;color:#eafff0;padding:12px 18px;border-radius:12px;font-weight:600;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none;}
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+  <!-- KEY GATE -->
+  <div class="gate" id="gate">
+    <div class="logo">BusinessOS Admin</div>
+    <div class="t">Platform owner panel</div>
+    <label>Admin key</label>
+    <input id="key-input" type="password" placeholder="Paste your ADMIN_KEY" />
+    <button onclick="unlock()">Unlock</button>
+    <div class="err" id="gate-err"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="wrap hidden" id="dash">
+    <div class="top">
+      <div>
+        <h1>BusinessOS — Admin</h1>
+        <div class="sub">Every business, usage & approvals</div>
+      </div>
+      <button class="reload" onclick="loadAll()">↻ Refresh</button>
+    </div>
+
+    <div class="cards" id="stats"></div>
+
+    <div class="sec">⏳ Awaiting approval</div>
+    <div id="pending-wrap"></div>
+
+    <div class="sec">🏢 All businesses</div>
+    <div id="biz-wrap"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  var API = ((function(){ try{ return localStorage.getItem('bos_api'); }catch(e){ return null; } })() || (location.protocol.indexOf('http')===0 ? location.origin : 'https://businessos-api-g0cb.onrender.com')) + '/api';
+  var KEY = '';
+  function H(){ return { 'x-admin-key': KEY, 'Content-Type':'application/json' }; }
+  function money(v){ return '₹' + (Math.round(Number(v)||0)).toLocaleString('en-IN'); }
+  function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function toast(t){ var el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(window._t); window._t=setTimeout(function(){el.classList.remove('show');},2200); }
+
+  async function unlock(){
+    KEY = document.getElementById('key-input').value.trim();
+    var err=document.getElementById('gate-err');
+    if(!KEY){ err.textContent='Enter your admin key'; return; }
+    err.textContent='Checking…';
+    try{
+      var r=await fetch(API+'/admin/ping',{headers:H()});
+      if(!r.ok){ err.textContent='Invalid key ('+r.status+')'; return; }
+      try{ localStorage.setItem('bos_admin_key', KEY); }catch(e){}
+      document.getElementById('gate').classList.add('hidden');
+      document.getElementById('dash').classList.remove('hidden');
+      loadAll();
+    }catch(e){ err.textContent='Could not reach the server'; }
+  }
+
+  async function getJSON(p){ var r=await fetch(API+p,{headers:H()}); if(!r.ok) throw new Error(p+' '+r.status); return r.json(); }
+
+  async function loadAll(){
+    try{
+      var s=await getJSON('/admin/stats');
+      document.getElementById('stats').innerHTML =
+        card('Businesses', s.businesses) +
+        card('Pending', s.pending, 'var(--amber)') +
+        card('Approved', s.approved, 'var(--teal)') +
+        card('Total users', s.users) +
+        card('Invoices', s.invoices) +
+        card('Collected', money(s.totalCollected), 'var(--teal)') +
+        card('Outstanding', money(s.totalOutstanding), 'var(--red)');
+
+      var biz=await getJSON('/admin/businesses');
+      var pend=biz.filter(function(b){return b.status==='PENDING';});
+      document.getElementById('pending-wrap').innerHTML = pend.length ? table(pend,true) : '<div class="empty">No businesses waiting for approval.</div>';
+      document.getElementById('biz-wrap').innerHTML = biz.length ? table(biz,false) : '<div class="empty">No businesses yet.</div>';
+    }catch(e){ toast('Load failed: '+e.message); }
+  }
+
+  function card(k,v,color){ return '<div class="c"><div class="k">'+k+'</div><div class="v"'+(color?(' style="color:'+color+'"'):'')+'>'+v+'</div></div>'; }
+
+  function table(rows, pendingMode){
+    var head='<table><tr><th>Business</th><th>Owner</th><th>Status</th><th>Customers</th><th>Invoices</th><th>Collected</th><th>Outstanding</th><th>Joined</th><th>Actions</th></tr>';
+    var body=rows.map(function(b){
+      var actions='';
+      if(b.status!=='APPROVED') actions+='<button class="act a-approve" onclick="setStatus(\''+b.id+'\',\'approve\')">Approve</button>';
+      if(b.status!=='SUSPENDED') actions+='<button class="act a-suspend" onclick="setStatus(\''+b.id+'\',\'suspend\')">Suspend</button>';
+      return '<tr>'
+        +'<td><b>'+esc(b.name)+'</b></td>'
+        +'<td>'+esc(b.ownerPhone||'—')+'</td>'
+        +'<td><span class="pill p-'+b.status+'">'+b.status+'</span></td>'
+        +'<td class="num">'+b.customers+'</td>'
+        +'<td class="num">'+b.invoices+'</td>'
+        +'<td class="num">'+money(b.collected)+'</td>'
+        +'<td class="num">'+money(b.outstanding)+'</td>'
+        +'<td>'+new Date(b.createdAt).toLocaleDateString()+'</td>'
+        +'<td style="white-space:nowrap">'+actions+'</td>'
+        +'</tr>';
+    }).join('');
+    return head+body+'</table>';
+  }
+
+  async function setStatus(id, action){
+    try{
+      var r=await fetch(API+'/admin/businesses/'+id+'/'+action,{method:'POST',headers:H()});
+      if(!r.ok){ toast('Failed ('+r.status+')'); return; }
+      toast(action==='approve'?'Approved ✓':'Suspended');
+      loadAll();
+    }catch(e){ toast('Could not reach the server'); }
+  }
+
+  // auto-unlock if key saved
+  (function(){
+    try{ var k=localStorage.getItem('bos_admin_key'); if(k){ document.getElementById('key-input').value=k; } }catch(e){}
+  })();
+</script>
+</body>
+</html>

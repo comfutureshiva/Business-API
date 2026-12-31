@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
+import { ServeStaticModule } from '@nestjs/serve-static';
 import { APP_INTERCEPTOR } from '@nestjs/core';
+import { join } from 'path';
 import IORedis from 'ioredis';
 import { AppController } from './app.controller';
 import configuration from './config/configuration';
@@ -24,6 +26,12 @@ import { AdminModule } from './modules/admin/admin.module';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [configuration] }),
+    // Serve the app (index.html) and admin panel (admin.html) from the same
+    // server as the API — one URL, no separate static host. /api/* stays routed.
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'public'),
+      exclude: ['/api*'],
+    }),
     BullModule.forRootAsync({
       useFactory: () => {
         // Hosted providers (Railway, Upstash) give a single REDIS_URL.

@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BusinessOS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --brand:#2D3E7E; --brand2:#43569F; --teal:#0E7C6B; --teal-bg:#E7F5F0;
+    --amber:#C77A0A; --amber-bg:#FCF1DE; --red:#D64545; --red-bg:#FCEBEB;
+    --ink:#131826; --mute:#71778A; --faint:#9AA0AE;
+    --bg:#EEF1F7; --card:#FFFFFF; --line:#EAECF2; --indigo-bg:#EEF1FB;
+    --shell:430px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);}
+  .wrap{max-width:var(--shell);margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:96px;}
+  @keyframes fade{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+  .view{display:none;animation:fade .3s ease;}
+  .view.active{display:block;}
+
+  /* top bar */
+  .top{padding:26px 22px 10px;}
+  .top .hi{font-size:13px;color:var(--mute);font-weight:600;}
+  .top .name{font-size:24px;font-weight:800;letter-spacing:-.3px;margin-top:2px;}
+  .top .sub{font-size:12.5px;color:var(--faint);margin-top:3px;}
+  .vtitle{padding:26px 22px 8px;}
+  .vtitle h2{font-size:22px;font-weight:800;letter-spacing:-.3px;}
+  .vtitle p{font-size:13px;color:var(--mute);margin-top:3px;}
+
+  /* hero */
+  .hero{margin:14px 18px 0;background:linear-gradient(135deg,var(--brand),var(--brand2));border-radius:22px;padding:22px 22px 20px;color:#fff;position:relative;overflow:hidden;box-shadow:0 16px 30px -12px rgba(45,62,126,.55);}
+  .hero::after{content:"";position:absolute;right:-30px;top:-40px;width:150px;height:150px;background:rgba(255,255,255,.09);border-radius:50%;}
+  .hero .lbl{font-size:11.5px;letter-spacing:.6px;opacity:.82;font-weight:700;text-transform:uppercase;}
+  .hero .amt{font-size:40px;font-weight:800;letter-spacing:-1px;margin-top:6px;}
+  .hero .meta{font-size:13px;opacity:.9;margin-top:6px;font-weight:500;}
+
+  /* stat grid */
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 18px 4px;}
+  .stat{background:var(--card);border-radius:16px;padding:15px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
+  .stat .ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;margin-bottom:10px;}
+  .stat .v{font-size:22px;font-weight:800;letter-spacing:-.3px;}
+  .stat .k{font-size:12px;color:var(--mute);margin-top:1px;font-weight:600;}
+
+  .sec{display:flex;align-items:center;justify-content:space-between;padding:20px 22px 10px;}
+  .sec h3{font-size:15.5px;font-weight:800;letter-spacing:-.2px;}
+  .sec .cnt{font-size:12px;color:var(--faint);font-weight:600;}
+
+  /* list rows */
+  .list{padding:0 18px;}
+  .row{background:var(--card);border-radius:16px;padding:14px;display:flex;align-items:center;gap:13px;margin-bottom:11px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
+  .av{width:44px;height:44px;border-radius:13px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:15px;letter-spacing:.5px;}
+  .row .nm{font-size:15px;font-weight:700;letter-spacing:-.2px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .row .dl{font-size:12px;color:var(--mute);margin-top:3px;font-weight:500;}
+  .row .right{margin-left:auto;text-align:right;flex:0 0 auto;}
+  .row .right b{font-size:15.5px;font-weight:800;letter-spacing:-.3px;}
+  .row .right .cap{font-size:10.5px;color:var(--faint);font-weight:600;margin-top:1px;}
+  .badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;letter-spacing:.2px;}
+  .b-red{background:var(--red-bg);color:var(--red);} .b-amber{background:var(--amber-bg);color:var(--amber);}
+  .b-teal{background:var(--teal-bg);color:var(--teal);} .b-indigo{background:var(--indigo-bg);color:var(--brand);}
+
+  /* reminder card */
+  .remcard{background:var(--card);border-radius:18px;padding:15px;margin:0 18px 14px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
+  .remcard .head{display:flex;align-items:center;gap:11px;margin-bottom:12px;}
+  .remcard .who{font-size:14.5px;font-weight:700;}
+  .remcard .owe{font-size:12px;color:var(--red);font-weight:700;margin-top:1px;}
+  .wa{background:#EAF7E1;border:1px solid #d6efc4;border-radius:14px;padding:12px 13px;font-size:13.5px;color:#23331a;line-height:1.55;font-weight:500;}
+  .wa .tag{display:block;font-size:10.5px;font-weight:700;color:#5a8a3a;margin-bottom:6px;letter-spacing:.3px;}
+  .remcard .btn{margin-top:12px;width:100%;border:none;border-radius:13px;padding:13px;font-size:14.5px;font-weight:700;background:var(--teal);color:#fff;letter-spacing:.2px;transition:transform .1s,background .15s;}
+  .remcard .btn:active{transform:scale(.98);background:#0b6455;}
+
+  /* empty state */
+  .empty{margin:28px 22px;text-align:center;padding:34px 20px;background:var(--card);border-radius:18px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
+  .empty .em{font-size:34px;}
+  .empty h4{font-size:15px;font-weight:800;margin-top:10px;}
+  .empty p{font-size:13px;color:var(--mute);margin-top:5px;line-height:1.5;}
+
+  /* bottom nav */
+  .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--shell);height:74px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line);display:none;padding-bottom:6px;z-index:40;}
+  .nav.show{display:flex;}
+  .nav button{flex:1;background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--faint);font-size:11px;font-weight:600;padding-top:13px;cursor:pointer;}
+  .nav button svg{width:22px;height:22px;}
+  .nav button.on{color:var(--brand);}
+  .nav .dot{position:absolute;top:9px;background:var(--red);color:#fff;font-size:9px;font-weight:800;min-width:16px;height:16px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-left:14px;padding:0 4px;}
+
+  /* login */
+  .login{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 30px;background:linear-gradient(160deg,#1c2447,#141a33);z-index:60;}
+  .login .logo{font-size:30px;font-weight:800;color:#fff;letter-spacing:-.5px;}
+  .login .tag{font-size:14px;color:#7FE3CE;font-style:italic;margin:6px 0 34px;}
+  .login label{font-size:12px;font-weight:700;color:#aeb6dd;}
+  .login input{width:100%;margin:7px 0 18px;padding:14px 15px;border:1px solid #33406e;border-radius:13px;font-size:15px;font-weight:600;background:#232c52;color:#fff;outline:none;}
+  .login input:focus{border-color:#7FE3CE;}
+  .login button{width:100%;padding:15px;border:none;border-radius:13px;background:#fff;color:var(--brand);font-size:15px;font-weight:800;cursor:pointer;}
+  .login .err{color:#ff9d9d;font-size:12.5px;margin-top:14px;min-height:16px;font-weight:600;}
+  .login .hint{color:#8a92bd;font-size:11.5px;margin-top:22px;line-height:1.6;}
+  .login .hint b{color:#c3cbef;}
+  .login .switch{color:#aeb6dd;font-size:13px;margin-top:16px;text-align:center;}
+  .login .switch a{color:#7FE3CE;font-weight:700;cursor:pointer;text-decoration:underline;}
+
+  /* toast */
+  .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(24px);width:calc(100% - 44px);max-width:386px;background:#14251a;color:#eafff0;border-radius:14px;padding:14px 16px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:9px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:80;box-shadow:0 12px 30px rgba(0,0,0,.3);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast .chk{color:#7BE39B;font-weight:800;}
+  .skl{height:14px;background:linear-gradient(90deg,#e6e9f0,#f2f4f8,#e6e9f0);border-radius:6px;animation:sh 1.2s infinite;}
+  @keyframes sh{0%{opacity:.6;}50%{opacity:1;}100%{opacity:.6;}}
+  /* form */
+  .form{padding:10px 20px;}
+  .field{margin-bottom:16px;}
+  .field label{font-size:12.5px;font-weight:700;color:var(--mute);display:block;margin-bottom:7px;}
+  .field input{width:100%;padding:14px 15px;border:1px solid var(--line);border-radius:13px;font-size:15px;font-weight:600;background:var(--card);outline:none;font-family:inherit;color:var(--ink);}
+  .field input:focus{border-color:var(--brand);}
+  .form .save{width:100%;margin-top:4px;padding:15px;border:none;border-radius:14px;background:var(--brand);color:#fff;font-size:15px;font-weight:800;cursor:pointer;transition:transform .1s;}
+  .form .save:active{transform:scale(.99);}
+  .form .note{font-size:12px;color:var(--faint);margin-top:16px;line-height:1.55;text-align:center;}
+  .paybtn{margin-top:7px;background:var(--teal-bg);color:var(--teal);border:none;font-size:11px;font-weight:800;padding:6px 11px;border-radius:9px;cursor:pointer;transition:transform .1s;white-space:nowrap;}
+  .paybtn:active{transform:scale(.96);}
+  .upibtn{margin-top:7px;margin-right:6px;background:var(--indigo-bg);color:var(--brand);border:none;font-size:11px;font-weight:800;padding:6px 11px;border-radius:9px;cursor:pointer;transition:transform .1s;white-space:nowrap;}
+  .upibtn:active{transform:scale(.96);}
+  /* UPI modal */
+  .modal{position:fixed;inset:0;background:rgba(19,24,38,.55);display:none;align-items:flex-end;justify-content:center;z-index:120;}
+  .modal.show{display:flex;}
+  .sheet{background:#fff;width:100%;max-width:var(--shell);border-radius:22px 22px 0 0;padding:22px 22px 30px;animation:fade .25s ease;text-align:center;}
+  .sheet h3{font-size:18px;font-weight:800;}
+  .sheet .who{font-size:13px;color:var(--mute);margin-top:3px;}
+  .sheet .amt{font-size:30px;font-weight:800;margin:14px 0 4px;letter-spacing:-.5px;}
+  .sheet .qr{width:220px;height:220px;margin:12px auto;border-radius:16px;border:1px solid var(--line);padding:10px;background:#fff;}
+  .sheet .vpa{font-size:13px;color:var(--ink);font-weight:700;background:var(--bg);padding:9px 12px;border-radius:10px;display:inline-block;margin-top:4px;}
+  .sheet .scan{font-size:12.5px;color:var(--faint);margin-top:12px;}
+  .sheet .mact{display:flex;gap:10px;margin-top:18px;}
+  .sheet .mact a,.sheet .mact button{flex:1;text-decoration:none;text-align:center;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:800;cursor:pointer;}
+  .sheet .open-upi{background:var(--brand);color:#fff;}
+  .sheet .done-paid{background:var(--teal-bg);color:var(--teal);}
+  .sheet .close{background:none;border:none;color:var(--mute);font-size:13px;font-weight:700;margin-top:14px;cursor:pointer;}
+  .gear{position:absolute;top:26px;right:20px;background:#fff;border:1px solid var(--line);width:38px;height:38px;border-radius:12px;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .fld{margin-top:14px;text-align:left;}
+  .fld label{font-size:12.5px;font-weight:700;color:var(--mute);display:block;margin-bottom:5px;}
+  .fld input{width:100%;padding:12px 13px;border:1px solid var(--line);border-radius:11px;font-size:14px;font-family:inherit;}
+  /* assistant chat */
+  .chat{padding:12px 18px 4px;}
+  .msg{max-width:86%;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.55;margin-bottom:11px;white-space:pre-line;font-weight:500;}
+  .msg.u{background:var(--brand);color:#fff;margin-left:auto;border-bottom-right-radius:5px;}
+  .msg.a{background:var(--card);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:5px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;padding:2px 18px 14px;}
+  .chips button{background:var(--card);border:1px solid var(--line);color:var(--brand);font-weight:600;font-size:12.5px;padding:9px 13px;border-radius:20px;cursor:pointer;font-family:inherit;}
+  .composer{position:fixed;bottom:82px;left:50%;transform:translateX(-50%);width:calc(100% - 36px);max-width:394px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:7px 7px 7px 15px;display:none;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(16,24,40,.12);z-index:35;}
+  .composer input{flex:1;border:none;outline:none;font-size:14px;font-family:inherit;background:none;color:var(--ink);}
+  .composer .snd{width:38px;height:38px;flex:0 0 auto;border:none;border-radius:11px;background:var(--brand);color:#fff;font-size:17px;font-weight:700;cursor:pointer;}
+  /* AI recommendation */
+  .rec{margin:14px 18px 0;background:linear-gradient(135deg,#F3EEFB,#E9F0FF);border:1px solid #E3DBF4;border-radius:18px;padding:15px 16px;}
+  .rec .t{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;color:#6B4C9A;letter-spacing:.4px;}
+  .rec .pdot{width:8px;height:8px;border-radius:50%;background:#7C4DB8;box-shadow:0 0 0 4px rgba(124,77,184,.15);}
+  .rec p{font-size:14px;color:var(--ink);line-height:1.5;margin-top:9px;font-weight:600;}
+  .rec .row2{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap;}
+  .rec .kv{font-size:11px;color:var(--mute);font-weight:600;}
+  .rec .kv b{display:block;font-size:16px;color:var(--ink);font-weight:800;margin-top:2px;letter-spacing:-.3px;}
+  /* customer detail */
+  .backbar{display:flex;align-items:center;gap:12px;padding:22px 20px 6px;}
+  .backbar .bk{width:38px;height:38px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:var(--ink);}
+  .backbar h2{font-size:20px;font-weight:800;letter-spacing:-.3px;}
+  .dhero{margin:8px 18px 0;background:var(--card);border-radius:20px;padding:18px;box-shadow:0 1px 2px rgba(16,24,40,.05);}
+  .dhero .top{display:flex;align-items:center;gap:13px;}
+  .dhero .nm{font-size:18px;font-weight:800;letter-spacing:-.3px;}
+  .dhero .sub{font-size:12.5px;color:var(--mute);margin-top:2px;}
+  .owebox{margin-top:15px;background:var(--red-bg);border-radius:14px;padding:13px 15px;display:flex;justify-content:space-between;align-items:center;}
+  .owebox.clear{background:var(--teal-bg);}
+  .owebox .l{font-size:12px;font-weight:700;color:#9a3a2c;} .owebox.clear .l{color:var(--teal);}
+  .owebox .v{font-size:22px;font-weight:800;color:var(--red);} .owebox.clear .v{color:var(--teal);}
+  .subsec{padding:18px 22px 8px;font-size:14px;font-weight:800;color:var(--ink);}
+  .tl{background:var(--card);border-radius:14px;padding:12px 14px;margin:0 18px 9px;box-shadow:0 1px 2px rgba(16,24,40,.04);}
+  .tl .h{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .tl .h b{font-size:14px;font-weight:700;}
+  .tl .h .amt{font-size:14px;font-weight:800;}
+  .tl .d{font-size:12px;color:var(--mute);margin-top:4px;}
+  .tl .d.pay{color:var(--teal);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+
+  <!-- LOGIN -->
+  <div class="login" id="login">
+    <div class="logo">BusinessOS</div>
+    <div class="tag">Run your business. Let AI do the work.</div>
+    <div id="biz-field" style="display:none">
+      <label>Business name</label>
+      <input id="biz-input" placeholder="e.g. Ramesh Traders" />
+    </div>
+    <label>Phone number</label>
+    <input id="phone-input" value="+919999999999" />
+    <button id="auth-btn" onclick="submitAuth()">Log in</button>
+    <div class="err" id="login-err"></div>
+    <div class="switch" id="auth-switch">New here? <a onclick="setMode('signup')">Create an account</a></div>
+    <div class="hint">Connects to your live server on Render. First request after idle may take ~50s.</div>
+  </div>
+
+  <!-- HOME -->
+  <div class="view" id="v-home">
+    <div class="top">
+      <button class="gear" onclick="openSettings()" title="Settings">⚙</button>
+      <div class="hi">Good morning</div>
+      <div class="name" id="home-name">—</div>
+      <div class="sub" id="home-date"></div>
+    </div>
+    <div class="hero">
+      <div class="lbl">To collect · open invoices</div>
+      <div class="amt" id="home-total">₹0</div>
+      <div class="meta" id="home-meta">Loading your day…</div>
+    </div>
+    <div id="home-rec"></div>
+    <div class="stats">
+      <div class="stat"><div class="ic" style="background:var(--red-bg)">⏰</div><div class="v" id="s-overdue" style="color:var(--red)">0</div><div class="k">Overdue</div></div>
+      <div class="stat"><div class="ic" style="background:var(--amber-bg)">✍️</div><div class="v" id="s-drafts" style="color:var(--amber)">0</div><div class="k">To approve</div></div>
+      <div class="stat"><div class="ic" style="background:var(--indigo-bg)">👥</div><div class="v" id="s-cust">0</div><div class="k">Customers</div></div>
+      <div class="stat"><div class="ic" style="background:var(--teal-bg)">🧾</div><div class="v" id="s-open" style="color:var(--teal)">0</div><div class="k">Open bills</div></div>
+    </div>
+    <div class="sec"><h3>Chase these first</h3><span class="cnt" id="home-cnt"></span></div>
+    <div class="list" id="home-list"></div>
+  </div>
+
+  <!-- REMINDERS -->
+  <div class="view" id="v-rem">
+    <div class="vtitle"><h2>Reminders</h2><p>Drafted by your AI clerk — review and send</p></div>
+    <div id="rem-list"></div>
+  </div>
+
+  <!-- CUSTOMERS -->
+  <div class="view" id="v-cust">
+    <div class="vtitle"><h2>Customers</h2><p>Sorted by what they owe you</p></div>
+    <div class="list" id="cust-list"></div>
+  </div>
+
+  <!-- ADD BILL -->
+  <div class="view" id="v-add">
+    <div class="vtitle"><h2>Add a bill</h2><p>Record money a customer owes you</p></div>
+    <div class="form">
+      <div class="field"><label>Customer name</label><input id="f-name" placeholder="e.g. Anand Hardware" /></div>
+      <div class="field"><label>Amount (₹)</label><input id="f-amount" type="number" inputmode="numeric" placeholder="e.g. 18400" /></div>
+      <div class="field"><label>Due date</label><input id="f-due" type="date" /></div>
+      <button class="save" onclick="addInvoice()">Add bill</button>
+      <div class="note">New customers are created automatically. If the bill is already past its due date, your AI clerk drafts a reminder for you.</div>
+      <div style="text-align:center;margin-top:14px;display:flex;flex-direction:column;gap:10px">
+        <a onclick="go('v-quote')" style="color:var(--brand);font-weight:700;font-size:13.5px;cursor:pointer">Or create a quotation →</a>
+        <a onclick="go('v-inv')" style="color:var(--brand);font-weight:700;font-size:13.5px;cursor:pointer">Or manage inventory →</a>
+        <a onclick="go('v-exp')" style="color:var(--brand);font-weight:700;font-size:13.5px;cursor:pointer">Or record an expense →</a>
+        <a onclick="go('v-buy')" style="color:var(--brand);font-weight:700;font-size:13.5px;cursor:pointer">Or record a purchase →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- PURCHASES / SUPPLIERS -->
+  <div class="view" id="v-buy">
+    <div class="backbar"><div class="bk" onclick="go('v-add')">‹</div><h2>Purchases</h2></div>
+    <div class="form">
+      <div class="field"><label>Supplier name</label><input id="b-sup" placeholder="e.g. ABC Cement Depot" /></div>
+      <div class="field"><label>What did you buy?</label><input id="b-desc" placeholder="e.g. 50 cement bags" /></div>
+      <div class="field"><label>Amount paid (₹)</label><input id="b-amount" type="number" inputmode="numeric" placeholder="e.g. 18000" /></div>
+      <div class="field" style="display:flex;gap:12px">
+        <div style="flex:1.6"><label>Restock product (optional)</label><input id="b-prod" placeholder="e.g. Cement bag" /></div>
+        <div style="flex:1"><label>Qty</label><input id="b-qty" type="number" inputmode="numeric" placeholder="50" /></div>
+      </div>
+      <button class="save" onclick="addPurchase()">Record purchase</button>
+      <div class="note">Recorded as an expense (so profit stays honest). If you name a product, its stock goes up automatically.</div>
+    </div>
+    <div class="subsec">Recent purchases</div>
+    <div class="list" id="buy-list"></div>
+  </div>
+
+  <!-- EXPENSES -->
+  <div class="view" id="v-exp">
+    <div class="backbar"><div class="bk" onclick="go('v-add')">‹</div><h2>Expenses</h2></div>
+    <div id="exp-summary"></div>
+    <div class="form">
+      <div class="field"><label>What was it for?</label><input id="e-desc" placeholder="e.g. Diesel for delivery van" /></div>
+      <div class="field" style="display:flex;gap:12px">
+        <div style="flex:1"><label>Amount (₹)</label><input id="e-amount" type="number" inputmode="numeric" placeholder="e.g. 2500" /></div>
+        <div style="flex:1"><label>Category</label>
+          <select id="e-cat" style="width:100%;padding:14px 12px;border:1px solid var(--line);border-radius:13px;font-size:15px;font-weight:600;font-family:inherit;background:var(--card);color:var(--ink)">
+            <option value="STOCK">Stock</option><option value="RENT">Rent</option><option value="SALARY">Salary</option>
+            <option value="TRANSPORT">Transport</option><option value="UTILITIES">Utilities</option><option value="OTHER" selected>Other</option>
+          </select>
+        </div>
+      </div>
+      <button class="save" onclick="addExpense()">Record expense</button>
+    </div>
+    <div class="subsec">Recent expenses</div>
+    <div class="list" id="exp-list"></div>
+  </div>
+
+  <!-- INVENTORY -->
+  <div class="view" id="v-inv">
+    <div class="backbar"><div class="bk" onclick="go('v-add')">‹</div><h2>Inventory</h2></div>
+    <div class="form">
+      <div class="field"><label>Product name</label><input id="i-name" placeholder="e.g. Cement bag" /></div>
+      <div class="field" style="display:flex;gap:12px">
+        <div style="flex:1"><label>In stock</label><input id="i-stock" type="number" inputmode="numeric" placeholder="e.g. 40" /></div>
+        <div style="flex:1"><label>Alert below</label><input id="i-low" type="number" inputmode="numeric" placeholder="e.g. 10" /></div>
+      </div>
+      <button class="save" onclick="addProduct()">Add product</button>
+    </div>
+    <div class="subsec">Your products</div>
+    <div class="list" id="inv-list"></div>
+  </div>
+
+  <!-- QUOTATIONS -->
+  <div class="view" id="v-quote">
+    <div class="backbar"><div class="bk" onclick="go('v-add')">‹</div><h2>Quotations</h2></div>
+    <div class="form">
+      <div class="field"><label>Customer name</label><input id="q-name" placeholder="e.g. Anand Hardware" /></div>
+      <div class="field"><label>Quote amount (₹)</label><input id="q-amount" type="number" inputmode="numeric" placeholder="e.g. 25000" /></div>
+      <div class="field"><label>Valid until</label><input id="q-valid" type="date" /></div>
+      <button class="save" onclick="addQuote()">Create quotation</button>
+    </div>
+    <div class="subsec">Recent quotations</div>
+    <div class="list" id="quote-list"></div>
+  </div>
+
+  <!-- CUSTOMER DETAIL (drill-in) -->
+  <div class="view" id="v-detail">
+    <div class="backbar"><div class="bk" onclick="go('v-cust')">‹</div><h2>Customer</h2></div>
+    <div id="detail-body"></div>
+  </div>
+
+  <!-- ASK / ASSISTANT -->
+  <div class="view" id="v-ask">
+    <div class="vtitle"><h2>Ask your business</h2><p>Your AI clerk knows your numbers</p></div>
+    <div class="chat" id="ask-msgs"></div>
+    <div class="chips">
+      <button onclick="ask('How is my business today?')">How is my business today?</button>
+      <button onclick="ask('Who owes me the most?')">Who owes me the most?</button>
+      <button onclick="ask('How much is overdue?')">How much is overdue?</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="view" id="v-set">
+    <div class="vtitle"><h2>Settings</h2><p>Your business profile &amp; UPI collection details</p></div>
+    <div style="padding:0 22px;">
+      <div class="fld"><label>Business name</label><input id="set-name" placeholder="Ramesh Traders" /></div>
+      <div class="fld"><label>UPI ID (VPA)</label><input id="set-vpa" placeholder="yourname@okhdfcbank" autocapitalize="off" autocorrect="off" spellcheck="false" /></div>
+      <div class="fld"><label>Payee name (shown in UPI apps)</label><input id="set-upiname" placeholder="Ramesh Traders" /></div>
+      <p style="font-size:12px;color:var(--faint);margin-top:12px;line-height:1.5;">This is the UPI ID money is collected into. Find it in GPay/PhonePe/Paytm under your profile — it looks like <b>name@bank</b>. Customers who tap “Collect” pay straight into this account.</p>
+      <button class="btn" style="margin-top:18px" onclick="saveSettings()">Save settings</button>
+    </div>
+  </div>
+
+  <div class="composer" id="composer">
+    <input id="ask-input" placeholder="Ask anything about your business…" onkeydown="if(event.key==='Enter')ask()" />
+    <button class="snd" onclick="ask()">↑</button>
+  </div>
+
+  <div class="toast" id="toast"><span class="chk">✓</span><span id="toast-t"></span></div>
+
+  <!-- UPI COLLECT MODAL -->
+  <div class="modal" id="upi-modal" onclick="if(event.target===this)closeUpi()">
+    <div class="sheet" id="upi-sheet"></div>
+  </div>
+
+  <div class="nav" id="nav">
+    <button class="on" id="n-home" onclick="go('v-home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>Home</button>
+    <button id="n-rem" onclick="go('v-rem')" style="position:relative"><span class="dot" id="nav-dot" style="display:none">0</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Reminders</button>
+    <button id="n-cust" onclick="go('v-cust')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>Customers</button>
+    <button id="n-add" onclick="go('v-add')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
+    <button id="n-ask" onclick="go('v-ask')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><path d="M8 10h8M8 13.5h5"/></svg>Ask</button>
+  </div>
+</div>
+
+<script>
+  // API base: default localhost. When deployed, open once with
+  // ?api=https://your-backend-url  and it's remembered afterwards.
+  (function(){
+    try{
+      var p = new URLSearchParams(location.search).get('api');
+      if(p) localStorage.setItem('bos_api', p.replace(/\/$/,''));
+    }catch(e){}
+  })();
+  var API = ((function(){ try{ return localStorage.getItem('bos_api'); }catch(e){ return null; } })() || 'https://businessos-api-g0cb.onrender.com') + '/api';
+  var token = null;
+  var navMap = { 'v-home':'n-home', 'v-rem':'n-rem', 'v-cust':'n-cust', 'v-add':'n-add', 'v-ask':'n-ask', 'v-detail':'n-cust', 'v-quote':'n-add', 'v-inv':'n-add', 'v-exp':'n-add', 'v-buy':'n-add', 'v-set':'n-home' };
+  var COLORS = ['#D64545','#C77A0A','#2D3E7E','#0E7C6B','#7A4FB6','#2A7DE1'];
+  var colorFor = function(i){ return COLORS[i % COLORS.length]; };
+  function money(v){ return '₹' + (Math.round(Number(v)||0)).toLocaleString('en-IN'); }
+  function daysOverdue(d){ return Math.floor((Date.now()-new Date(d).getTime())/86400000); }
+  function initials(n){ return (n||'?').split(' ').filter(Boolean).map(function(w){return w[0];}).join('').slice(0,2).toUpperCase(); }
+  function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function go(id){
+    document.querySelectorAll('.view').forEach(function(v){v.classList.remove('active');});
+    document.getElementById(id).classList.add('active');
+    document.querySelectorAll('.nav button').forEach(function(b){b.classList.remove('on');});
+    var n=document.getElementById(navMap[id]); if(n) n.classList.add('on');
+    var comp=document.getElementById('composer'); if(comp) comp.style.display=(id==='v-ask')?'flex':'none';
+    if(id==='v-ask' && !document.getElementById('ask-msgs').children.length){ ask('How is my business today?'); }
+    if(id==='v-quote'){ loadQuotes(); }
+    if(id==='v-inv'){ loadInventory(); }
+    if(id==='v-exp'){ loadExpenses(); }
+    if(id==='v-buy'){ loadPurchases(); }
+    if(id!=='v-ask'){ document.getElementById('wrap').scrollTop=0; window.scrollTo(0,0); }
+  }
+  function toast(t){ var el=document.getElementById('toast'); document.getElementById('toast-t').textContent=t;
+    el.classList.add('show'); clearTimeout(window._t); window._t=setTimeout(function(){el.classList.remove('show');},2500); }
+
+  function authHeaders(){ return { 'Authorization':'Bearer '+token, 'Content-Type':'application/json' }; }
+  async function getJSON(p){ var r=await fetch(API+p,{headers:authHeaders()}); if(!r.ok) throw new Error(p+' '+r.status); return r.json(); }
+
+  var authMode='login';
+  function setMode(m){
+    authMode=m;
+    document.getElementById('biz-field').style.display = (m==='signup')?'block':'none';
+    document.getElementById('auth-btn').textContent = (m==='signup')?'Create account':'Log in';
+    document.getElementById('login-err').textContent='';
+    document.getElementById('auth-switch').innerHTML = (m==='signup')
+      ? 'Already have an account? <a onclick="setMode(\'login\')">Log in</a>'
+      : 'New here? <a onclick="setMode(\'signup\')">Create an account</a>';
+    if(m==='signup'){ var p=document.getElementById('phone-input'); if(p.value==='+919999999999') p.value='+91'; }
+  }
+
+  async function submitAuth(){
+    if(authMode==='signup') return signup();
+    return login();
+  }
+
+  async function signup(){
+    var phone=document.getElementById('phone-input').value.trim();
+    var businessName=document.getElementById('biz-input').value.trim();
+    var err=document.getElementById('login-err');
+    if(!businessName){ err.textContent='Please enter your business name'; return; }
+    if(!phone || phone.length<8){ err.textContent='Please enter a valid phone number'; return; }
+    err.textContent='Creating your account…';
+    try{
+      var r=await fetch(API+'/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,businessName:businessName})});
+      if(!r.ok){ var e=await r.json().catch(function(){return{};}); err.textContent=e.message||('Sign-up failed ('+r.status+')'); return; }
+      var d=await r.json();
+      // New businesses wait for admin approval before they can log in.
+      err.style.color='#7FE3CE';
+      err.textContent='✅ '+(d.message||'Account created! Awaiting approval.');
+      setMode('login');
+      document.getElementById('biz-input').value='';
+      setTimeout(function(){ err.style.color=''; },6000);
+    }catch(ex){ err.textContent='Could not reach the server'; }
+  }
+
+  async function login(){
+    var phone=document.getElementById('phone-input').value.trim();
+    var err=document.getElementById('login-err'); err.textContent='Connecting…';
+    try{
+      var r=await fetch(API+'/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone})});
+      if(!r.ok){ var e=await r.json().catch(function(){return{};}); err.textContent=e.message||('Login failed ('+r.status+')'); return; }
+      var d=await r.json(); token=d.accessToken;
+      document.getElementById('login').style.display='none';
+      document.getElementById('nav').classList.add('show');
+      document.getElementById('home-name').textContent=d.tenant||'Your business';
+      document.getElementById('home-date').textContent=new Date().toDateString()+' · here’s your day';
+      go('v-home');
+      await loadAll();
+    }catch(ex){ err.textContent='Could not reach the server. Is it running on port 3100?'; }
+  }
+
+  async function loadAll(){
+    try{ await Promise.all([loadHome(), loadReminders(), loadCustomers()]); }
+    catch(ex){ toast('Some data could not load'); }
+  }
+
+  async function loadHome(){
+    var invs=await getJSON('/invoices/open');
+    var custs=await getJSON('/customers');
+    var drafts=await getJSON('/reminders/drafted');
+    var total=invs.reduce(function(s,i){return s+Number(i.balanceDue||0);},0);
+    var overdue=invs.filter(function(i){return daysOverdue(i.dueDate)>0;});
+    document.getElementById('home-total').textContent=money(total);
+    document.getElementById('home-meta').textContent=invs.length+' open invoices · '+custs.length+' customers';
+    document.getElementById('s-overdue').textContent=overdue.length;
+    document.getElementById('s-drafts').textContent=drafts.length;
+    document.getElementById('s-cust').textContent=custs.length;
+    document.getElementById('s-open').textContent=invs.length;
+    document.getElementById('home-cnt').textContent=invs.length?(invs.length+' bills'):'';
+    try{
+      var brief=await getJSON('/assistant/brief');
+      var hi=document.querySelector('#v-home .hi'); if(hi) hi.textContent=brief.greeting;
+      document.getElementById('home-meta').textContent=invs.length+' open invoices · '+money(brief.collectedToday)+' collected today';
+      document.getElementById('home-rec').innerHTML =
+        '<div class="rec"><div class="t"><span class="pdot"></span>AI RECOMMENDATION</div>'
+        + '<p>'+esc(brief.recommendation)+'</p>'
+        + '<div class="row2">'
+        + '<div class="kv">Collected today<b>'+money(brief.collectedToday)+'</b></div>'
+        + '<div class="kv">Expected this week<b>'+money(brief.expectedThisWeek)+'</b></div>'
+        + '<div class="kv">New customers<b>'+brief.newCustomers+'</b></div>'
+        + (brief.lowInventory>0 ? '<div class="kv">Low stock<b style="color:var(--red)">'+brief.lowInventory+'</b></div>' : '')
+        + '</div></div>';
+    }catch(e){}
+    var dot=document.getElementById('nav-dot');
+    if(drafts.length){ dot.style.display='flex'; dot.textContent=drafts.length; } else dot.style.display='none';
+
+    var sorted=invs.slice().sort(function(a,b){return new Date(a.dueDate)-new Date(b.dueDate);});
+    document.getElementById('home-list').innerHTML = sorted.length ? sorted.map(function(inv,i){
+      var od=daysOverdue(inv.dueDate);
+      var badge = od>0 ? '<span class="badge b-red">'+od+'d overdue</span>' : '<span class="badge b-indigo">due soon</span>';
+      return '<div class="row"><div class="av" style="background:'+colorFor(i)+'">'+initials(inv.customer&&inv.customer.name)+'</div>'
+        + '<div style="min-width:0"><div class="nm">'+esc(inv.customer?inv.customer.name:'Customer')+' '+badge+'</div>'
+        + '<div class="dl">Invoice '+esc(inv.number)+'</div></div>'
+        + '<div class="right"><b>'+money(inv.balanceDue)+'</b><div class="cap">outstanding</div>'
+        + '<button class="upibtn" onclick="collectUpi(\''+inv.id+'\',event)">₹ Collect</button>'
+        + '<button class="paybtn" onclick="payInvoice(\''+inv.id+'\',event)">✓ Mark paid</button></div></div>';
+    }).join('') : emptyState('🎉','All caught up','No open invoices right now. New bills will show here.');
+  }
+
+  async function loadReminders(){
+    var drafts=await getJSON('/reminders/drafted');
+    document.getElementById('rem-list').innerHTML = drafts.length ? drafts.map(function(rem,i){
+      return '<div class="remcard"><div class="head"><div class="av" style="background:'+colorFor(i)+'">'+initials(rem.customer&&rem.customer.name)+'</div>'
+        + '<div><div class="who">'+esc(rem.customer?rem.customer.name:'Customer')+'</div>'
+        + '<div class="owe">Owes '+money(rem.invoice?rem.invoice.balanceDue:0)+'</div></div></div>'
+        + '<div class="wa"><span class="tag">WhatsApp · in the customer’s language</span>'+esc(rem.body)+'</div>'
+        + '<button class="btn" onclick="approve(\''+rem.id+'\')">Approve &amp; Send →</button></div>';
+    }).join('') : emptyState('✅','No reminders waiting','Your AI clerk drafts new ones as invoices fall due.');
+  }
+
+  async function loadCustomers(){
+    var custs=await getJSON('/customers');
+    document.getElementById('cust-list').innerHTML = custs.length ? custs.map(function(c,i){
+      var trust = (c.trustScore==null)?'':'<span class="badge b-amber">trust '+c.trustScore+'</span>';
+      return '<div class="row" style="cursor:pointer" onclick="openCustomer(\''+c.id+'\')"><div class="av" style="background:'+colorFor(i)+'">'+initials(c.name)+'</div>'
+        + '<div style="min-width:0"><div class="nm">'+esc(c.name)+' '+trust+'</div><div class="dl">'+esc(c.type||'Customer')+'</div></div>'
+        + '<div class="right"><b>'+money(c.outstandingCached)+'</b><div class="cap">outstanding ›</div></div></div>';
+    }).join('') : emptyState('👥','No customers yet','Add customers to start tracking what they owe.');
+  }
+
+  function emptyState(em,h,p){ return '<div class="empty"><div class="em">'+em+'</div><h4>'+h+'</h4><p>'+p+'</p></div>'; }
+
+  function addMsg(text, who){
+    var m=document.createElement('div'); m.className='msg '+who; m.textContent=text;
+    document.getElementById('ask-msgs').appendChild(m);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+  async function ask(text){
+    var t = text || document.getElementById('ask-input').value.trim();
+    if(!t) return;
+    document.getElementById('ask-input').value='';
+    addMsg(t,'u');
+    try{
+      var r=await fetch(API+'/assistant/ask',{method:'POST',headers:authHeaders(),body:JSON.stringify({question:t})});
+      if(!r.ok){ addMsg('Sorry, I could not answer that right now.','a'); return; }
+      var d=await r.json(); addMsg(d.answer,'a');
+    }catch(ex){ addMsg('Could not reach the server.','a'); }
+  }
+
+  var currentCustomerId = null;
+  async function openCustomer(id){
+    currentCustomerId = id;
+    go('v-detail');
+    document.getElementById('detail-body').innerHTML='<div class="empty"><div class="em">⏳</div><h4>Loading…</h4></div>';
+    try{ renderDetail(await getJSON('/customers/'+id)); }
+    catch(ex){ document.getElementById('detail-body').innerHTML='<div class="empty"><div class="em">⚠️</div><h4>Could not load</h4></div>'; }
+  }
+  function renderDetail(c){
+    var open=(c.invoices||[]).filter(function(i){return ['OPEN','OVERDUE','PARTIALLY_PAID'].indexOf(i.status)>=0;});
+    var out=Number(c.outstandingCached||0);
+    var h='<div class="dhero"><div class="top"><div class="av" style="width:52px;height:52px;background:'+colorFor(0)+';font-size:18px">'+initials(c.name)+'</div>'
+      +'<div><div class="nm">'+esc(c.name)+'</div><div class="sub">'+esc(c.type||'Customer')+(c.trustScore!=null?(' · trust '+c.trustScore):'')+'</div></div></div>'
+      +'<div class="owebox'+(out<=0?' clear':'')+'"><div class="l">'+(out<=0?'ALL SETTLED':'OUTSTANDING')+'</div><div class="v">'+money(out)+'</div></div></div>';
+    h+='<div class="subsec">Open bills ('+open.length+')</div>';
+    h+= open.length ? open.map(function(inv){
+      var od=daysOverdue(inv.dueDate);
+      var badge = od>0 ? '<span class="badge b-red">'+od+'d overdue</span>' : '<span class="badge b-indigo">due soon</span>';
+      return '<div class="tl"><div class="h"><b>Invoice '+esc(inv.number)+' '+badge+'</b><span class="amt">'+money(inv.balanceDue)+'</span></div>'
+        +'<div class="d">Due '+new Date(inv.dueDate).toLocaleDateString()+'</div>'
+        +'<button class="upibtn" style="margin-top:9px" onclick="collectUpi(\''+inv.id+'\')">₹ Collect</button>'
+        +'<button class="paybtn" style="margin-top:9px" onclick="payFromDetail(\''+inv.id+'\')">✓ Mark paid</button></div>';
+    }).join('') : '<div class="tl"><div class="d" style="color:var(--teal);font-weight:700">No open bills — fully paid up. 🎉</div></div>';
+    var pays=c.payments||[];
+    if(pays.length){
+      h+='<div class="subsec">Recent payments</div>';
+      h+=pays.map(function(p){
+        return '<div class="tl"><div class="h"><b>Payment received</b><span class="amt" style="color:var(--teal)">'+money(p.amount)+'</span></div>'
+          +'<div class="d pay">'+esc(p.method||'')+' · '+new Date(p.receivedAt).toLocaleDateString()+'</div></div>';
+      }).join('');
+    }
+    document.getElementById('detail-body').innerHTML=h;
+  }
+  async function payFromDetail(invId){
+    await payInvoice(invId);
+    if(currentCustomerId){ try{ renderDetail(await getJSON('/customers/'+currentCustomerId)); }catch(e){} }
+  }
+
+  async function payInvoice(id, ev){
+    if(ev) ev.stopPropagation();
+    try{
+      var r=await fetch(API+'/invoices/'+id+'/pay',{method:'POST',headers:authHeaders(),body:JSON.stringify({})});
+      if(!r.ok){ toast('Could not record ('+r.status+')'); return; }
+      var d=await r.json();
+      toast('Payment of '+money(d.paid)+' received 🎉');
+      await loadAll();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+
+  // ---- UPI collection ----
+  var _upiInvId=null;
+  async function collectUpi(id, ev){
+    if(ev) ev.stopPropagation();
+    _upiInvId=id;
+    var sheet=document.getElementById('upi-sheet');
+    sheet.innerHTML='<div style="padding:30px 0;color:var(--mute)">Generating UPI link…</div>';
+    document.getElementById('upi-modal').classList.add('show');
+    try{
+      var d=await getJSON('/invoices/'+id+'/payment-link');
+      if(!d.configured){
+        sheet.innerHTML='<h3>Set your UPI ID first</h3>'
+          +'<p style="font-size:13.5px;color:var(--mute);margin:12px 0 4px;line-height:1.5">To collect '+money(d.amount)+' for Invoice '+esc(d.number)+', add the UPI ID money should go into.</p>'
+          +'<div class="mact"><button class="open-upi" onclick="closeUpi();openSettings()">Add UPI ID</button></div>'
+          +'<button class="close" onclick="closeUpi()">Not now</button>';
+        return;
+      }
+      sheet.innerHTML='<h3>Collect via UPI</h3>'
+        +'<div class="who">'+esc(d.customer||'Customer')+' · Invoice '+esc(d.number)+'</div>'
+        +'<div class="amt">'+money(d.amount)+'</div>'
+        +'<img class="qr" src="'+d.qrDataUrl+'" alt="UPI QR code" />'
+        +'<div class="scan">Scan with any UPI app, or</div>'
+        +'<div class="vpa">'+esc(d.vpa)+'</div>'
+        +'<div class="mact">'
+          +'<a class="open-upi" href="'+d.upiUrl+'">Open UPI app</a>'
+          +'<button class="done-paid" onclick="payFromModal()">✓ Mark paid</button>'
+        +'</div>'
+        +'<button class="close" onclick="closeUpi()">Close</button>';
+    }catch(e){
+      sheet.innerHTML='<h3>Could not generate link</h3><p style="font-size:13px;color:var(--mute);margin-top:10px">'+esc(String(e.message||e))+'</p><button class="close" onclick="closeUpi()">Close</button>';
+    }
+  }
+  function closeUpi(){ document.getElementById('upi-modal').classList.remove('show'); _upiInvId=null; }
+  async function payFromModal(){ var id=_upiInvId; closeUpi(); if(id) await payInvoice(id); }
+
+  // ---- Settings ----
+  async function openSettings(){
+    go('v-set');
+    try{
+      var s=await getJSON('/settings');
+      document.getElementById('set-name').value=s.name||'';
+      document.getElementById('set-vpa').value=s.upiVpa||'';
+      document.getElementById('set-upiname').value=s.upiName||'';
+    }catch(e){}
+  }
+  async function saveSettings(){
+    var body={
+      name:document.getElementById('set-name').value.trim(),
+      upiVpa:document.getElementById('set-vpa').value.trim(),
+      upiName:document.getElementById('set-upiname').value.trim()
+    };
+    try{
+      var r=await fetch(API+'/settings',{method:'PATCH',headers:authHeaders(),body:JSON.stringify(body)});
+      if(!r.ok){ toast('Could not save ('+r.status+')'); return; }
+      if(body.name) document.getElementById('home-name').textContent=body.name;
+      toast('Settings saved 🎉');
+      go('v-home');
+    }catch(e){ toast('Could not reach the server'); }
+  }
+
+  async function loadPurchases(){
+    try{
+      var ps=await getJSON('/suppliers/purchases');
+      document.getElementById('buy-list').innerHTML = ps.length ? ps.map(function(p){
+        var restock = (p.qty&&p.qty>0) ? ' · +'+p.qty+' stock' : '';
+        return '<div class="tl"><div class="h"><b>'+esc(p.supplier?p.supplier.name:'Supplier')+'</b>'
+          +'<span class="amt" style="color:var(--red)">−'+money(p.amount)+'</span></div>'
+          +'<div class="d">'+esc(p.description)+restock+' · '+new Date(p.spentAt).toLocaleDateString()+'</div></div>';
+      }).join('') : '<div class="empty"><div class="em">🚚</div><h4>No purchases yet</h4><p>Record a purchase to track suppliers, expenses and restocking together.</p></div>';
+    }catch(e){ document.getElementById('buy-list').innerHTML=''; }
+  }
+  async function addPurchase(){
+    var sup=document.getElementById('b-sup').value.trim();
+    var desc=document.getElementById('b-desc').value.trim();
+    var amount=Number(document.getElementById('b-amount').value);
+    var prod=document.getElementById('b-prod').value.trim();
+    var qty=Number(document.getElementById('b-qty').value)||0;
+    if(!sup){ toast('Enter a supplier name'); return; }
+    if(!amount||amount<=0){ toast('Enter a valid amount'); return; }
+    try{
+      var r=await fetch(API+'/suppliers/purchases',{method:'POST',headers:authHeaders(),body:JSON.stringify({supplierName:sup,amount:amount,description:desc,productName:prod||undefined,qty:qty||undefined})});
+      if(!r.ok){ toast('Could not record ('+r.status+')'); return; }
+      toast('Purchase recorded from '+sup);
+      ['b-sup','b-desc','b-amount','b-prod','b-qty'].forEach(function(id){document.getElementById(id).value='';});
+      await loadPurchases();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+
+  async function loadExpenses(){
+    try{
+      var sum=await getJSON('/expenses/summary');
+      var netPos = sum.net>=0;
+      document.getElementById('exp-summary').innerHTML =
+        '<div class="rec" style="margin-top:8px;background:linear-gradient(135deg,'+(netPos?'#E7F5F0,#E9F0FF':'#FCEBEB,#FDECE0')+')">'
+        + '<div class="t" style="color:'+(netPos?'#0E7C6B':'#C0392B')+'"><span class="pdot" style="background:'+(netPos?'#0E7C6B':'#C0392B')+'"></span>THIS MONTH</div>'
+        + '<p style="font-size:26px;font-weight:800;color:'+(netPos?'var(--teal)':'var(--red)')+'">'+money(sum.net)+' <span style="font-size:13px;color:var(--mute);font-weight:600">net</span></p>'
+        + '<div class="row2"><div class="kv">Collected<b style="color:var(--teal)">'+money(sum.collectedThisMonth)+'</b></div>'
+        + '<div class="kv">Spent<b style="color:var(--red)">'+money(sum.spentThisMonth)+'</b></div></div></div>';
+    }catch(e){ document.getElementById('exp-summary').innerHTML=''; }
+    try{
+      var xs=await getJSON('/expenses');
+      document.getElementById('exp-list').innerHTML = xs.length ? xs.map(function(x){
+        return '<div class="tl"><div class="h"><b>'+esc(x.description)+' <span class="badge b-indigo">'+esc((x.category||'').toLowerCase())+'</span></b>'
+          +'<span class="amt" style="color:var(--red)">−'+money(x.amount)+'</span></div>'
+          +'<div class="d">'+new Date(x.spentAt).toLocaleDateString()+'</div></div>';
+      }).join('') : '<div class="empty"><div class="em">🧾</div><h4>No expenses yet</h4><p>Record what you spend to see your real profit.</p></div>';
+    }catch(e){ document.getElementById('exp-list').innerHTML=''; }
+  }
+  async function addExpense(){
+    var desc=document.getElementById('e-desc').value.trim();
+    var amount=Number(document.getElementById('e-amount').value);
+    var cat=document.getElementById('e-cat').value;
+    if(!desc){ toast('Enter what it was for'); return; }
+    if(!amount||amount<=0){ toast('Enter a valid amount'); return; }
+    try{
+      var r=await fetch(API+'/expenses',{method:'POST',headers:authHeaders(),body:JSON.stringify({description:desc,amount:amount,category:cat})});
+      if(!r.ok){ toast('Could not record ('+r.status+')'); return; }
+      toast('Expense recorded');
+      document.getElementById('e-desc').value=''; document.getElementById('e-amount').value='';
+      await loadExpenses();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+
+  async function loadInventory(){
+    try{
+      var items=await getJSON('/inventory');
+      document.getElementById('inv-list').innerHTML = items.length ? items.map(function(it){
+        var low = it.lowStockAt>0 && it.stock<=it.lowStockAt;
+        var badge = low ? '<span class="badge b-red">low stock</span>' : '<span class="badge b-teal">in stock</span>';
+        return '<div class="tl"><div class="h"><b>'+esc(it.name)+' '+badge+'</b>'
+          +'<span class="amt" style="'+(low?'color:var(--red)':'')+'">'+it.stock+'</span></div>'
+          +'<div class="d">Alert below '+it.lowStockAt+'</div>'
+          +'<div style="display:flex;gap:8px;margin-top:9px">'
+          +'<button class="paybtn" style="background:var(--indigo-bg);color:var(--brand)" onclick="adjustStock(\''+it.id+'\',1)">+ Add</button>'
+          +'<button class="paybtn" style="background:var(--red-bg);color:var(--red)" onclick="adjustStock(\''+it.id+'\',-1)">− Sell</button>'
+          +'</div></div>';
+      }).join('') : '<div class="empty"><div class="em">📦</div><h4>No products yet</h4><p>Add a product above to start tracking stock.</p></div>';
+    }catch(e){ document.getElementById('inv-list').innerHTML=''; }
+  }
+  async function addProduct(){
+    var name=document.getElementById('i-name').value.trim();
+    var stock=Number(document.getElementById('i-stock').value)||0;
+    var low=Number(document.getElementById('i-low').value)||0;
+    if(!name){ toast('Enter a product name'); return; }
+    try{
+      var r=await fetch(API+'/inventory',{method:'POST',headers:authHeaders(),body:JSON.stringify({name:name,stock:stock,lowStockAt:low})});
+      if(!r.ok){ toast('Could not add ('+r.status+')'); return; }
+      toast('Product added: '+name);
+      document.getElementById('i-name').value=''; document.getElementById('i-stock').value=''; document.getElementById('i-low').value='';
+      await loadInventory();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+  async function adjustStock(id, delta){
+    try{
+      var r=await fetch(API+'/inventory/'+id+'/adjust',{method:'POST',headers:authHeaders(),body:JSON.stringify({delta:delta})});
+      if(!r.ok){ toast('Could not update ('+r.status+')'); return; }
+      await loadInventory();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+
+  async function loadQuotes(){
+    try{
+      var qs=await getJSON('/quotations');
+      document.getElementById('quote-list').innerHTML = qs.length ? qs.map(function(q){
+        var st=q.status;
+        var badge = st==='CONVERTED'?'<span class="badge b-teal">converted</span>':(st==='DECLINED'?'<span class="badge b-red">declined</span>':'<span class="badge b-amber">'+st.toLowerCase()+'</span>');
+        var btn = (st!=='CONVERTED'&&st!=='DECLINED')?'<button class="paybtn" style="margin-top:9px;background:var(--indigo-bg);color:var(--brand)" onclick="convertQuote(\''+q.id+'\')">→ Convert to bill</button>':'';
+        return '<div class="tl"><div class="h"><b>'+esc(q.customer?q.customer.name:'Customer')+' '+badge+'</b><span class="amt">'+money(q.amount)+'</span></div>'
+          +'<div class="d">'+esc(q.number)+(q.validUntil?(' · valid to '+new Date(q.validUntil).toLocaleDateString()):'')+'</div>'+btn+'</div>';
+      }).join('') : '<div class="empty"><div class="em">📄</div><h4>No quotations yet</h4><p>Create one above, then convert it to a bill when the customer accepts.</p></div>';
+    }catch(e){ document.getElementById('quote-list').innerHTML=''; }
+  }
+  async function addQuote(){
+    var name=document.getElementById('q-name').value.trim();
+    var amount=Number(document.getElementById('q-amount').value);
+    var valid=document.getElementById('q-valid').value;
+    if(!name){ toast('Enter a customer name'); return; }
+    if(!amount||amount<=0){ toast('Enter a valid amount'); return; }
+    try{
+      var r=await fetch(API+'/quotations',{method:'POST',headers:authHeaders(),body:JSON.stringify({customerName:name,amount:amount,validUntil:valid||undefined})});
+      if(!r.ok){ toast('Could not create ('+r.status+')'); return; }
+      toast('Quotation created for '+name);
+      document.getElementById('q-name').value=''; document.getElementById('q-amount').value='';
+      await loadQuotes();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+  async function convertQuote(id){
+    try{
+      var r=await fetch(API+'/quotations/'+id+'/convert',{method:'POST',headers:authHeaders()});
+      if(!r.ok){ var e=await r.json().catch(function(){return{};}); toast(e.message||'Could not convert'); return; }
+      var d=await r.json();
+      toast('Converted to a bill of '+money(d.amount)+' 🎉');
+      await loadQuotes(); await loadAll();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+
+  async function addInvoice(){
+    var name=document.getElementById('f-name').value.trim();
+    var amount=Number(document.getElementById('f-amount').value);
+    var due=document.getElementById('f-due').value;
+    if(!name){ toast('Enter a customer name'); return; }
+    if(!amount||amount<=0){ toast('Enter a valid amount'); return; }
+    try{
+      var r=await fetch(API+'/invoices',{method:'POST',headers:authHeaders(),body:JSON.stringify({customerName:name,amount:amount,dueDate:due||undefined})});
+      if(!r.ok){ var e=await r.json().catch(function(){return{};}); toast(e.message||('Could not add ('+r.status+')')); return; }
+      toast('Bill added for '+name);
+      document.getElementById('f-name').value='';
+      document.getElementById('f-amount').value='';
+      await loadAll();
+      go('v-home');
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+
+  async function approve(id){
+    try{
+      var r=await fetch(API+'/reminders/'+id+'/approve',{method:'POST',headers:authHeaders()});
+      if(!r.ok){ toast('Approve failed ('+r.status+')'); return; }
+      toast('Reminder approved — sending on WhatsApp');
+      await loadReminders(); await loadHome();
+    }catch(ex){ toast('Could not reach the server'); }
+  }
+</script>
+</body>
+</html>

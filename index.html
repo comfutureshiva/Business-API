@@ -376,7 +376,7 @@
       if(p) localStorage.setItem('bos_api', p.replace(/\/$/,''));
     }catch(e){}
   })();
-  var API = ((function(){ try{ return localStorage.getItem('bos_api'); }catch(e){ return null; } })() || 'https://businessos-api-g0cb.onrender.com') + '/api';
+  var API = ((function(){ try{ return localStorage.getItem('bos_api'); }catch(e){ return null; } })() || (location.protocol.indexOf('http')===0 ? location.origin : 'https://businessos-api-g0cb.onrender.com')) + '/api';
   var token = null;
   var navMap = { 'v-home':'n-home', 'v-rem':'n-rem', 'v-cust':'n-cust', 'v-add':'n-add', 'v-ask':'n-ask', 'v-detail':'n-cust', 'v-quote':'n-add', 'v-inv':'n-add', 'v-exp':'n-add', 'v-buy':'n-add', 'v-set':'n-home' };
   var COLORS = ['#D64545','#C77A0A','#2D3E7E','#0E7C6B','#7A4FB6','#2A7DE1'];

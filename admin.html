@@ -84,7 +84,7 @@
   <div class="toast" id="toast"></div>
 
 <script>
-  var API = ((function(){ try{ return localStorage.getItem('bos_api'); }catch(e){ return null; } })() || 'https://businessos-api-g0cb.onrender.com') + '/api';
+  var API = ((function(){ try{ return localStorage.getItem('bos_api'); }catch(e){ return null; } })() || (location.protocol.indexOf('http')===0 ? location.origin : 'https://businessos-api-g0cb.onrender.com')) + '/api';
   var KEY = '';
   function H(){ return { 'x-admin-key': KEY, 'Content-Type':'application/json' }; }
   function money(v){ return '₹' + (Math.round(Number(v)||0)).toLocaleString('en-IN'); }
